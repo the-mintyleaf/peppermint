@@ -6,6 +6,7 @@ import { useForm } from "@peppermint/ui";
 import { bindClipboardFields } from "@/modules/admin/clipboard";
 import { DocumentPhotoField } from "../../components/DocumentPhotoField";
 import type { DocumentFormProps, CvContent } from "../../documents.types";
+import { savedFormValues } from "../../utils/savedFormValues";
 
 // One clipboard key per reference column, shared by both references — a referee
 // saved from Reference 1 is offered under Reference 2 as well.
@@ -31,27 +32,31 @@ export function CvExtendedForm({
   isLoading,
 }: DocumentFormProps) {
   const form = useForm({
-    initialValues: {
-      nationality: "Nepali",
-      languages_known: "Nepali, English",
-      religion: "",
-      alternate_email: "",
-      passport_number: "",
-      skills: "",
-      courses_training: "",
-      ref1_name: "",
-      ref1_title: "",
-      ref1_institution: "",
-      ref1_address: "",
-      ref1_email: "",
-      ref1_contact: "",
-      ref2_name: "",
-      ref2_title: "",
-      ref2_institution: "",
-      ref2_address: "",
-      ref2_email: "",
-      ref2_contact: "",
-    },
+    initialValues: savedFormValues(
+      {
+        nationality: "Nepali",
+        languages_known: "Nepali, English",
+        religion: "",
+        alternate_email: "",
+        passport_number: "",
+        skills: "",
+        courses_training: "",
+        ref1_name: "",
+        ref1_title: "",
+        ref1_institution: "",
+        ref1_address: "",
+        ref1_email: "",
+        ref1_contact: "",
+        ref2_name: "",
+        ref2_title: "",
+        ref2_institution: "",
+        ref2_address: "",
+        ref2_email: "",
+        ref2_contact: "",
+      },
+      // Edit fields opens with what this CV holds, not blank defaults.
+      initialContent,
+    ),
   });
   const clip = bindClipboardFields(form, { family: "cv", disabled: isLoading });
 

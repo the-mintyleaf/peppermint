@@ -372,8 +372,15 @@ export function seedCvFromPrefill(
   const a = prefill.applicant;
   const address =
     a.currentAddress?.formatted || a.permanentAddress?.formatted || "";
+  // Newest first, compared in A.D.: a B.S. 2076 finish is older than A.D. 2022.
+  const adEnd = (e: DocumentPrefill["educations"][number]) =>
+    e.completionYear === null
+      ? 0
+      : e.yearCalendar === "bs"
+        ? bsYearToAd(e.completionYear)
+        : e.completionYear;
   const educations: CvEducation[] = [...prefill.educations]
-    .sort((x, y) => (y.completionYear ?? 0) - (x.completionYear ?? 0))
+    .sort((x, y) => adEnd(y) - adEnd(x))
     .map((e) => {
       const isBs = e.yearCalendar === "bs";
       const convert = (year: number | null) =>
