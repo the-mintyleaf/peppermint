@@ -20,6 +20,8 @@ import {
   type StudentCertificateData,
   type CertificateMarkEntry,
 } from "@/context/DocumentContext";
+import { PageGap } from "@/components/templates/PageGap";
+import { FULL_PAGE_GAPS } from "@/modules/documents/utils/pageLayout";
 const leafImage = { src: "/documents/assets/leaf.svg" };
 const grandwayLogo = { src: "/img/grandway_icon.png" };
 
@@ -247,6 +249,7 @@ export function TemplateStudentCertificate({
           boxSizing: "border-box",
         }}
       >
+        <PageGap position="top" defaults={FULL_PAGE_GAPS} />
         {/* Header */}
         <Group justify="space-between">
           <Group>
@@ -710,6 +713,7 @@ export function TemplateStudentCertificate({
             }}
           />
         </Grid>
+        <PageGap position="bottom" defaults={FULL_PAGE_GAPS} />
       </Paper>
     </>
   );

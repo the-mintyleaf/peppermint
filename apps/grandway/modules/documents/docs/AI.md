@@ -111,20 +111,53 @@ ConfigBar?, formModalSize?, templateVersion?, formSchema? }`.
   document is read-only (`isActiveDocumentEditable`) `HistorySidebar` shows the
   `readOnlyReason` copy instead of mounting the bar.
 
-| ConfigBar              | Types                 | Channel                  | Writes                                                           |
-| ---------------------- | --------------------- | ------------------------ | ---------------------------------------------------------------- |
-| `BankConfigBar`        | every `bank-*`        | `onUpdate` only          | `headerProps` padding (render-only)                              |
-| `CvEuropassConfigBar`  | `student-cv-europass` | `onUpdate` + `onPersist` | `appearance`                                                     |
-| `CertificateConfigBar` | `student-certificate` | `onUpdate` + `onPersist` | see Student certificate content                                  |
-| `WodaConfigBar`        | every `woda-*`        | `onUpdate` + `onPersist` | `show_refno`, `wodadoc_refno`, `show_dispatch_no`, `dispatch_no` |
+| ConfigBar              | Types                                  | Channel                  | Writes                                                                      |
+| ---------------------- | -------------------------------------- | ------------------------ | --------------------------------------------------------------------------- |
+| `BankConfigBar`        | every `bank-*`                         | `onUpdate` + `onPersist` | page gaps only                                                              |
+| `WodaConfigBar`        | every `woda-*`                         | `onUpdate` + `onPersist` | `show_refno`, `wodadoc_refno`, `show_dispatch_no`, `dispatch_no`; page gaps |
+| `LetterConfigBar`      | every `lor-*` / `moi-*`                | `onUpdate` + `onPersist` | page gaps, header line, letter-no./date row                                 |
+| `CertificateConfigBar` | `student-certificate`                  | `onUpdate` + `onPersist` | see Student certificate content; page gaps                                  |
+| `CvEuropassConfigBar`  | `student-cv-europass`                  | `onUpdate` + `onPersist` | `appearance`; page gaps                                                     |
+| `PageLayoutConfigBar`  | `student-cv`, `-standard`, `-extended` | `onUpdate` + `onPersist` | page gaps only                                                              |
+
+**Page layout: every type has header and footer gaps.** One control,
+`components/PageLayoutControls`, sits in every panel above. It writes only
+`content.headerProps` (`height` = header gap, `paddingBottom` = footer gap, in
+inches; on LOR/MOI also `showHeaderLine` / `showHeaderRow`) and **saves them**,
+bank included (bank gaps used to be preview-only and were lost on reload).
+Rules and defaults are in `utils/pageLayout.ts`:
+
+- **Defaults per family.** Letterhead documents (bank, Woda, LOR, MOI) keep
+  1in / 0.5in (`LETTERHEAD_PAGE_GAPS`); the certificate and CVs fill the sheet,
+  so 0 / 0 (`FULL_PAGE_GAPS`). A document that stores no gap prints exactly as
+  before.
+- **Templates print gaps with `PageGap`** (`@/components/templates/PageGap`;
+  bank's `BankPaddingSpace` is now a thin wrapper of it). It reads
+  `storedHeaderProps` from the template context (what the document stores, no
+  defaults) with its family's defaults. The certificate and CV adapters wrap
+  their templates in `ContextEditor.Provider` for this. While a gap is being
+  adjusted, every gap shows as a green band (`data-page-gap-active` on `<body>`).
+  A statement's rows per page still follow the header gap.
+- **LOR/MOI header switches** replace the legacy inverted `enableLine` /
+  `enable` flags. Those are still read when the new key is unset
+  (`isHeaderLineShown`, `isHeaderRowShown`), never written. Hidden items keep
+  their space, so the letter does not shift.
+- **The save cycle is `hooks/usePanelContentPersist`**: the `WodaConfigBar`
+  rules (debounced, merged onto the freshest content, flushed on unmount, a
+  refused save restores only its own keys) as a hook. Use it for any new
+  persisting control instead of copying the cycle again.
+- **Edit-fields saves keep `headerProps`.** `WodaForm` and the bank forms already
+  merged saved keys. The Standard, Extended and plain CV forms now spread
+  `initialContent` under their values. They still open with default values on
+  edit, which is a known bug owned by the CV-builder work.
 
 - **Adapters** (`utils/createTemplateAdapter.tsx`, and per-type files like
   `document-types/student-certificate/CertificateTemplate.tsx`) sit between the
   two, resolving `document.content` into the shape a template wants.
 
 **A ConfigBar has two update channels and they are not interchangeable:**
-`onUpdate` writes the local cache only (instant preview, and the right and only
-channel for render-only settings like bank padding), while `onPersist` PATCHes.
+`onUpdate` writes the local cache only (instant preview), while `onPersist`
+PATCHes.
 Anything that must survive a reload or a print needs `onPersist`.
 
 > **`content` is PATCHed WHOLESALE.** Always merge from the freshest cache

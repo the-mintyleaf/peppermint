@@ -1,16 +1,14 @@
 "use client";
-import { useContext } from "react";
 import { Group, Paper, Space, Text } from "@peppermint/ui";
 import classes from "./affidavitFinancial.module.css";
 import { configPageProps } from "../../templateprops";
-import { ContextEditor } from "@/components/layout/editor/editor.context";
+import { PageGap } from "@/components/templates/PageGap";
 import { wodaTextProps } from "../wodaProps";
 import { WodaReferenceHeader } from "../WodaReferenceHeader";
 import { FormHandler } from "@/components/framework/FormHandler";
 
 export function TemplateAffidavitFinancial() {
   const form = FormHandler.useForm();
-  const { state } = useContext(ContextEditor.Context);
   const v = form.values ?? {};
   const tp = wodaTextProps;
 
@@ -19,7 +17,7 @@ export function TemplateAffidavitFinancial() {
 
   return (
     <Paper p=".6in" className={classes.root} {...configPageProps}>
-      <Space h={state?.headerProps?.height + "in" || "1in"} />
+      <PageGap position="top" />
       <WodaReferenceHeader values={v} />
 
       {/* Title */}
@@ -120,6 +118,7 @@ export function TemplateAffidavitFinancial() {
         </Text>
         <Text {...tp}>Ward Chairman</Text>
       </div>
+      <PageGap position="bottom" />
     </Paper>
   );
 }

@@ -600,7 +600,7 @@ export interface DocumentConfigBarProps {
   onUpdate: (content: DocumentContent) => void;
   /**
    * Persisting update — PATCHes the content to the backend so the change survives reload/print.
-   * Optional: config bars that only tweak the live preview (e.g. bank padding) omit it.
+   * Optional only for a bar that never needs to save; every panel today does.
    * Returns the save's promise: it rejects (already handled — no unhandled rejection)
    * when the backend refuses, so a bar can undo its preview and explain why.
    */

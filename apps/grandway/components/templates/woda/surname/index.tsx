@@ -9,6 +9,7 @@ import classes from "./surname.module.css";
 import { configPageProps } from "../../templateprops";
 //context
 import { ContextEditor } from "@/components/layout/editor/editor.context";
+import { PageGap } from "@/components/templates/PageGap";
 import { wodaTextProps, wodaTitleProps } from "../wodaProps";
 import { WodaReferenceHeader } from "../WodaReferenceHeader";
 import { FormHandler } from "@/components/framework/FormHandler";
@@ -50,7 +51,7 @@ export function TemplateSurname() {
   return (
     <>
       <Paper p=".8in" className={classes.root} {...configPageProps}>
-        <Space h={state?.headerProps?.height + "in" || "1in"} />
+        <PageGap position="top" />
         <WodaReferenceHeader values={form.values} />
         <Text
           {...propsTitle}
@@ -130,6 +131,7 @@ export function TemplateSurname() {
             )}
           </div>
         </SimpleGrid>
+        <PageGap position="bottom" />
       </Paper>
     </>
   );

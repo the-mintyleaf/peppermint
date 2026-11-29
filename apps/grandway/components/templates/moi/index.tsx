@@ -4,6 +4,11 @@ import { Divider, Group, Paper, Space, Text } from "@peppermint/ui";
 import classes from "./moi.module.css";
 import { configPageProps } from "../templateprops";
 import { ContextEditor } from "@/components/layout/editor/editor.context";
+import { PageGap } from "@/components/templates/PageGap";
+import {
+  isHeaderLineShown,
+  isHeaderRowShown,
+} from "@/modules/documents/utils/pageLayout";
 import { FormHandler } from "@/components/framework/FormHandler";
 import { getDaySuffix } from "@/components/helper/getDaySuffix";
 
@@ -110,12 +115,12 @@ function MoiShell({ title, children }: { title: string; children: ReactNode }) {
 
   return (
     <Paper p=".6in" className={classes.root} {...configPageProps}>
-      <Space h={state?.headerProps?.height + "in" || "1in"} />
+      <PageGap position="top" />
 
       <Group
         justify="space-between"
         align="flex-end"
-        style={{ opacity: state?.headerProps?.enable ? 0 : 1 }}
+        style={{ opacity: isHeaderRowShown(state.storedHeaderProps) ? 1 : 0 }}
       >
         <div>
           {form.values?.moi_letter_no && (
@@ -144,7 +149,7 @@ function MoiShell({ title, children }: { title: string; children: ReactNode }) {
       </Group>
 
       <Divider
-        opacity={!state.headerProps?.enableLine ? 1 : 0}
+        opacity={isHeaderLineShown(state.storedHeaderProps) ? 1 : 0}
         size={1}
         color="dark.9"
         mt="xs"
@@ -167,6 +172,7 @@ function MoiShell({ title, children }: { title: string; children: ReactNode }) {
       <Space h=".25in" />
 
       {children}
+      <PageGap position="bottom" />
     </Paper>
   );
 }
