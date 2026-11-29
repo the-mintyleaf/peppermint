@@ -320,6 +320,52 @@ Ward-office letters, in two **sets** (`WODA_CATEGORIES` in
   single `extra_relation` relative when a document has no `relatives` list,
   and a blank occupation note or family paragraph prints the standard wording.
 
+## Annual income sync (Woda)
+
+An applicant's **Annual income** letter (`woda-income`) is the master for the fields
+four other letters repeat. Rules: `utils/wodaIncomeSync.ts` (pure; its header has the
+table).
+
+| Follower                  | Takes from Annual income                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `woda-tax-clearance`      | applicant, parents, earning guardian, fiscal years, the whole income table, spokesperson                     |
+| `woda-occupation`         | the same minus fiscal years; the income table's source **names** only (owners stay its own, matched by name) |
+| `woda-english-income`     | applicant, spokesperson                                                                                      |
+| `woda-agriculture-income` | spokesperson                                                                                                 |
+
+- **Opt-in link, stored on the follower:** `income_sync_linked: true` +
+  `income_sync_master_id`. A follower created while a live income letter exists
+  starts linked to the newest one and filled from it (quick-create, in the
+  provider: `seedFromIncomeMaster`). **Every other letter stays unlinked** (created
+  before an income letter existed, or before this feature), so a new or near-blank
+  income letter never overwrites it. The operator links it from the form.
+- **States** (`incomeSyncState`): `linked`, `unlinked`, `master-removed` (linked, but
+  its income letter was removed: fields unlock).
+- **Follower form** (`WodaForm` with `documentType`, `components/IncomeSyncBanner`):
+  - **Banner.** Blue = synced: the "Sync with Annual income" switch, plus "Edit in
+    Annual income", which switches the active document with the modal open and asks
+    first when there are unsaved edits. Yellow = not synced / master removed. Gray =
+    no Annual income letter yet. A "Follows" picker appears when there are several.
+  - **Locked fields.** While linked, the shared fields are `readOnly` + `filled` with
+    a "From Annual income" chip on their section. The income table is read-only (and
+    its rows can't be added or removed); Occupation's Owner column stays editable.
+  - **Fills on open.** A linked follower opens with Annual income's current values,
+    so it can never be saved out of date.
+  - **Linking replaces values.** It confirms first, naming the fields it replaces.
+    Linking and unlinking change the form only, and take effect on Save.
+- **Master form**: a line naming the letters it also fills; Save reads "Save and update
+  N letters".
+- **Push** (`hooks/useIncomeSyncPush`, called from `saveDocumentContent` after an
+  Annual income save, whatever the save path):
+  - Each linked follower whose shared fields differ is merged from its cached content
+    and saved whole.
+  - Ready letters are updated too and named "(ready)".
+  - A follower with `isEditable === false` is skipped.
+  - One toast reports it: green when updated; yellow when some were skipped; red, not
+    auto-closing, when one failed ("open it and save" heals it, since it fills on open).
+- **Pages sidebar**: a red "Out of date" badge (linked but behind) or a yellow "Not
+  synced" badge (unlinked while an income letter exists). Synced letters get none.
+
 ## Clipboard on document forms
 
 The personal clipboard (`@/modules/admin/clipboard`, owner-only, never gated) is

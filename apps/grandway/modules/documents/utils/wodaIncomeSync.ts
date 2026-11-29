@@ -271,13 +271,79 @@ export function differsFromIncomeMaster(
   followerContent: DocumentContent,
   masterContent: DocumentContent,
 ): boolean {
+  return (
+    fieldsDifferingFromIncomeMaster(
+      followerType,
+      followerContent,
+      masterContent,
+    ).length > 0
+  );
+}
+
+/**
+ * A new follower's content: linked to the newest live income letter and filled
+ * from it, when the applicant has one. Without one it starts unlinked.
+ */
+export function seedFromIncomeMaster<T extends DocumentContent>(
+  type: string,
+  content: T,
+  documents: Document[],
+): T {
+  if (!isIncomeFollower(type)) return content;
+  const master = incomeMasters(documents)[0];
+  if (!master) return content;
+  return withIncomeLink(
+    applyIncomeMaster(type, content, master.content),
+    master.id,
+  );
+}
+
+/** The follower's shared fields that differ from the master's, by form field name. */
+export function fieldsDifferingFromIncomeMaster(
+  followerType: string,
+  followerContent: DocumentContent,
+  masterContent: DocumentContent,
+): string[] {
   const applied = applyIncomeMaster(
     followerType,
     followerContent,
     masterContent,
   ) as Content;
   const current = followerContent as Content;
-  return syncedFieldNames(followerType).some(
+  return syncedFieldNames(followerType).filter(
     (key) => JSON.stringify(applied[key]) !== JSON.stringify(current[key]),
   );
+}
+
+const SHARED_SUMMARY: Record<string, string> = {
+  "woda-tax-clearance":
+    "Applicant, parents, earning guardian, fiscal years, income sources and spokesperson",
+  "woda-occupation":
+    "Applicant, parents, earning guardian, income-source names and spokesperson",
+  "woda-english-income": "Applicant and spokesperson",
+  "woda-agriculture-income": "Spokesperson",
+};
+
+/** What a follower takes from Annual income, in words ("Applicant and spokesperson"). */
+export function sharedFieldsSummary(followerType: string): string {
+  return SHARED_SUMMARY[followerType] ?? "";
+}
+
+/**
+ * The pages sidebar's mark for a follower, only when it is an exception:
+ * linked but behind its master (a push failed or was skipped), or not synced
+ * while an income letter it could follow exists. A synced letter gets none.
+ */
+export function incomeSyncMark(
+  documents: Document[],
+  doc: Document,
+): "out-of-date" | "not-synced" | null {
+  if (!isIncomeFollower(doc.type) || !isLiveDocument(doc)) return null;
+  const state = incomeSyncState(documents, doc.content);
+  if (state.kind === "linked") {
+    return differsFromIncomeMaster(doc.type, doc.content, state.master.content)
+      ? "out-of-date"
+      : null;
+  }
+  return state.master ? "not-synced" : null;
 }

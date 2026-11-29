@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  Badge,
   Stack,
   Text,
   ScrollArea,
@@ -21,6 +22,7 @@ import { AddPageMenu } from "../AddPageMenu";
 import { getAvailableDocumentTypes } from "../../utils/documentTypeMenu";
 import { isLiveDocument } from "../../documents.status";
 import type { Document } from "../../documents.types";
+import { incomeSyncMark } from "../../utils/wodaIncomeSync";
 import styles from "../../pages/editor/DocumentEditor.module.css";
 
 interface PagesSidebarProps {
@@ -59,6 +61,7 @@ export function PagesSidebar({ onClose }: PagesSidebarProps) {
     const typeConfig = getDocumentTypeConfig(doc.type);
     const isActive = doc.id === activeDocumentId;
     const isArchived = !isLiveDocument(doc);
+    const syncMark = incomeSyncMark(documents, doc);
 
     return (
       <Box
@@ -70,7 +73,13 @@ export function PagesSidebar({ onClose }: PagesSidebarProps) {
         <UnstyledButton
           w="100%"
           onClick={() => setActiveDocumentId(doc.id)}
-          aria-label={`${ariaPrefix}: ${doc.label}`}
+          aria-label={`${ariaPrefix}: ${doc.label}${
+            syncMark === "out-of-date"
+              ? " (out of date with Annual income)"
+              : syncMark === "not-synced"
+                ? " (not synced with Annual income)"
+                : ""
+          }`}
           styles={{
             root: {
               display: "block",
@@ -112,6 +121,15 @@ export function PagesSidebar({ onClose }: PagesSidebarProps) {
             >
               {doc.label}
             </Text>
+            {syncMark ? (
+              <Badge
+                size="xs"
+                variant="light"
+                color={syncMark === "out-of-date" ? "red" : "yellow"}
+              >
+                {syncMark === "out-of-date" ? "Out of date" : "Not synced"}
+              </Badge>
+            ) : null}
           </Stack>
         </UnstyledButton>
       </Box>

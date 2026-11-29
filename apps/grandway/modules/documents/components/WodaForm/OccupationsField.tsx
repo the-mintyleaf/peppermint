@@ -28,6 +28,11 @@ interface OccupationsFieldProps {
   /** Shown while the table has no rows. */
   emptyText?: string;
   disabled?: boolean;
+  /**
+   * Columns synced from Annual income (read-only), or `"all"`. Any lock means
+   * the rows themselves follow Annual income: no adding or removing here.
+   */
+  lockedColumns?: string[] | "all";
 }
 
 /**
@@ -43,8 +48,12 @@ export function OccupationsField({
   columns,
   emptyText = "No income sources yet — add your first row.",
   disabled,
+  lockedColumns = [],
 }: OccupationsFieldProps) {
   const rows = (form.getValues()[name] as Record<string, unknown>[]) ?? [];
+  const rowsLocked = lockedColumns === "all" || lockedColumns.length > 0;
+  const isLocked = (key: string) =>
+    lockedColumns === "all" || lockedColumns.includes(key);
 
   const addRow = () => {
     const blank: Record<string, unknown> = {};
@@ -64,16 +73,23 @@ export function OccupationsField({
               {description}
             </Text>
           )}
+          {rowsLocked && (
+            <Text size="xs" c="dimmed">
+              Rows come from Annual income.
+            </Text>
+          )}
         </div>
-        <Button
-          size="xs"
-          variant="light"
-          leftSection={<PlusCircleIcon size={14} />}
-          onClick={addRow}
-          disabled={disabled}
-        >
-          Add row
-        </Button>
+        {rowsLocked ? null : (
+          <Button
+            size="xs"
+            variant="light"
+            leftSection={<PlusCircleIcon size={14} aria-hidden />}
+            onClick={addRow}
+            disabled={disabled}
+          >
+            Add row
+          </Button>
+        )}
       </Group>
 
       {rows.length === 0 ? (
@@ -113,6 +129,8 @@ export function OccupationsField({
                           placeholder={col.placeholder}
                           aria-label={`${col.label} for row ${index + 1}`}
                           disabled={disabled}
+                          readOnly={isLocked(col.key)}
+                          variant={isLocked(col.key) ? "filled" : undefined}
                           {...form.getInputProps(`${name}.${index}.${col.key}`)}
                         />
                       </Table.Td>
@@ -123,22 +141,26 @@ export function OccupationsField({
                           placeholder={col.placeholder}
                           aria-label={`${col.label} for row ${index + 1}`}
                           disabled={disabled}
+                          readOnly={isLocked(col.key)}
+                          variant={isLocked(col.key) ? "filled" : undefined}
                           {...form.getInputProps(`${name}.${index}.${col.key}`)}
                         />
                       </Table.Td>
                     ),
                   )}
                   <Table.Td>
-                    <ActionIcon
-                      variant="subtle"
-                      color="red"
-                      size="sm"
-                      aria-label={`Remove row ${index + 1}`}
-                      disabled={disabled}
-                      onClick={() => form.removeListItem(name, index)}
-                    >
-                      <MinusCircleIcon size={14} />
-                    </ActionIcon>
+                    {rowsLocked ? null : (
+                      <ActionIcon
+                        variant="subtle"
+                        color="red"
+                        size="sm"
+                        aria-label={`Remove row ${index + 1}`}
+                        disabled={disabled}
+                        onClick={() => form.removeListItem(name, index)}
+                      >
+                        <MinusCircleIcon size={14} aria-hidden />
+                      </ActionIcon>
+                    )}
                   </Table.Td>
                 </Table.Tr>
               ))}

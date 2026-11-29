@@ -1,8 +1,9 @@
 "use client";
 
-import { Fragment, type ReactNode, useMemo } from "react";
+import { Fragment, type ReactNode, useId, useMemo } from "react";
 import {
   Autocomplete,
+  Badge,
   Button,
   DateInput,
   Input,
@@ -15,15 +16,31 @@ import {
   Textarea,
   useForm,
 } from "@peppermint/ui";
+import { LockSimpleIcon } from "@phosphor-icons/react/dist/csr/LockSimple";
 import { FormSection } from "@/components/FormSection";
 import { bindClipboardFields } from "@/modules/admin/clipboard";
-import type { DocumentContent, DocumentFormProps } from "../../documents.types";
+import type {
+  Document,
+  DocumentContent,
+  DocumentFormProps,
+} from "../../documents.types";
+import {
+  applyIncomeMaster,
+  withIncomeLink,
+  withoutIncomeLink,
+} from "../../utils/wodaIncomeSync";
+import {
+  IncomeMasterNote,
+  IncomeSyncBanner,
+  confirmOpenMaster,
+} from "../IncomeSyncBanner";
 import type {
   WodaField,
   WodaFormSchema,
   WodaSelectOption,
 } from "../../utils/wodaFormSchema";
 import { OccupationsField } from "./OccupationsField";
+import { useWodaIncomeSync } from "./WodaForm.hooks";
 import type {
   CreateSchemaFormOptions,
   SchemaFormComponent,
@@ -155,9 +172,12 @@ export function WodaForm(props: WodaFormProps) {
     onSubmit,
     isLoading,
     clipboardFamily = "woda",
+    documentType,
   } = props;
 
   const fields = useMemo(() => collectFields(schema), [schema]);
+  const sync = useWodaIncomeSync(documentType);
+  const syncChipPrefix = useId();
 
   const initialValues = useMemo<WodaFormValues>(() => {
     const values: WodaFormValues = {};
@@ -168,6 +188,8 @@ export function WodaForm(props: WodaFormProps) {
     // reference/dispatch numbers the Customizations panel edits) — the submit
     // sends them back unchanged, so an Edit-fields save never drops them.
     Object.assign(values, existing);
+    // A linked Tax clearance / Occupation / … opens with Annual income's values.
+    Object.assign(values, sync.seedInitialValues(values));
     for (const field of fields) {
       values[field.name] = coerceValue(field, values[field.name]);
     }
@@ -195,11 +217,34 @@ export function WodaForm(props: WodaFormProps) {
     family: clipboardFamily,
     disabled: isLoading,
   });
+  // A linked follower's shared fields: read-only (never disabled, so they keep
+  // full contrast and stay focusable), filled, no asterisk, no snippets button,
+  // described by their section's "From Annual income" chip.
+  const lockedFields = sync.lockedFields(form.values);
+  const lockedColumns = sync.lockedColumns(form.values);
+  const sectionChipId = (sectionTitle: string) =>
+    `${syncChipPrefix}-${sectionTitle}`;
+  const fieldSection = new Map(
+    schema.sections.flatMap((section) =>
+      section.fields.map((field) => [field.name, section.title] as const),
+    ),
+  );
+  const lockProps = (field: WodaField) =>
+    lockedFields.has(field.name)
+      ? {
+          readOnly: true,
+          variant: "filled" as const,
+          required: false,
+          "aria-describedby": sectionChipId(fieldSection.get(field.name) ?? ""),
+        }
+      : {};
   const clipboardSection = (field: WodaField) =>
-    clip(field.name, field.label, {
-      clipboardKey: field.clipboardKey,
-      multiline: field.control === "textarea",
-    });
+    lockedFields.has(field.name)
+      ? {}
+      : clip(field.name, field.label, {
+          clipboardKey: field.clipboardKey,
+          multiline: field.control === "textarea",
+        });
 
   const renderControl = (field: WodaField): ReactNode => {
     const disabled = isLoading;
@@ -217,6 +262,7 @@ export function WodaForm(props: WodaFormProps) {
             required={field.required}
             disabled={disabled}
             {...form.getInputProps(field.name)}
+            {...lockProps(field)}
             {...clipboardSection(field)}
           />
         );
@@ -236,6 +282,7 @@ export function WodaForm(props: WodaFormProps) {
             required={field.required}
             disabled={disabled}
             {...form.getInputProps(field.name)}
+            {...lockProps(field)}
           />
         );
       case "combobox":
@@ -248,6 +295,7 @@ export function WodaForm(props: WodaFormProps) {
             required={field.required}
             disabled={disabled}
             {...form.getInputProps(field.name)}
+            {...lockProps(field)}
           />
         );
       case "segmented": {
@@ -267,6 +315,7 @@ export function WodaForm(props: WodaFormProps) {
               mt={4}
               data={segmentedData(field.options)}
               disabled={disabled}
+              readOnly={lockedFields.has(field.name)}
               aria-label={label}
               value={(inputProps.value as string) ?? ""}
               onChange={inputProps.onChange}
@@ -294,6 +343,7 @@ export function WodaForm(props: WodaFormProps) {
             required={field.required}
             disabled={disabled}
             {...form.getInputProps(field.name)}
+            {...lockProps(field)}
           />
         );
       case "date-bs":
@@ -305,6 +355,7 @@ export function WodaForm(props: WodaFormProps) {
             required={field.required}
             disabled={disabled}
             {...form.getInputProps(field.name)}
+            {...lockProps(field)}
           />
         );
       case "occupations":
@@ -317,6 +368,7 @@ export function WodaForm(props: WodaFormProps) {
             columns={field.occupationColumns ?? []}
             emptyText={field.emptyText}
             disabled={disabled}
+            lockedColumns={lockedFields.has(field.name) ? lockedColumns : []}
           />
         );
       default:
@@ -328,6 +380,7 @@ export function WodaForm(props: WodaFormProps) {
             required={field.required}
             disabled={disabled}
             {...form.getInputProps(field.name)}
+            {...lockProps(field)}
             {...clipboardSection(field)}
           />
         );
@@ -371,24 +424,98 @@ export function WodaForm(props: WodaFormProps) {
     return rows;
   };
 
-  const handleSubmit = form.onSubmit((values) => {
+  const submitValues = (values: WodaFormValues) =>
     onSubmit(normalizeForSubmit(fields, values) as DocumentContent);
+  const handleSubmit = form.onSubmit((values) => {
+    void submitValues(values);
   });
+
+  // "Edit in Annual income": go to the master's fields, saving or dropping
+  // this letter's edits first when there are any.
+  const openMaster = (master: Document) => {
+    if (!form.isDirty()) {
+      sync.openDocument(master);
+      return;
+    }
+    confirmOpenMaster({
+      letterLabel: sync.letterLabel,
+      onDiscard: () => sync.openDocument(master),
+      onSave: () => {
+        if (form.validate().hasErrors) return;
+        Promise.resolve(submitValues(form.getValues())).then(
+          () => sync.openDocument(master),
+          () => undefined, // refused: the editor said why; stay here
+        );
+      },
+    });
+  };
+
+  const followerCount = sync.followers.length;
+  const submitLabel =
+    followerCount > 0
+      ? `Save and update ${followerCount} ${followerCount === 1 ? "letter" : "letters"}`
+      : (schema.submitLabel ?? "Create Document");
 
   return (
     <form onSubmit={handleSubmit}>
       <Stack gap="lg" p="md">
+        {sync.role === "follower" && documentType ? (
+          <IncomeSyncBanner
+            documentType={documentType}
+            values={form.values}
+            documents={sync.documents}
+            fieldLabels={Object.fromEntries(
+              fields.map((field) => [field.name, field.label]),
+            )}
+            disabled={isLoading}
+            onLink={(master) =>
+              form.setValues(
+                withIncomeLink(
+                  applyIncomeMaster(
+                    documentType,
+                    form.getValues() as DocumentContent,
+                    master.content,
+                  ),
+                  master.id,
+                ) as WodaFormValues,
+              )
+            }
+            onUnlink={() =>
+              form.setValues(
+                withoutIncomeLink(
+                  form.getValues() as DocumentContent,
+                ) as WodaFormValues,
+              )
+            }
+            onEditMaster={openMaster}
+          />
+        ) : null}
+        {sync.role === "master" ? (
+          <IncomeMasterNote followers={sync.followers} />
+        ) : null}
         {schema.sections.map((section) => (
           <FormSection
             key={section.title}
             title={section.title}
             description={section.description}
+            actions={
+              section.fields.some((field) => lockedFields.has(field.name)) ? (
+                <Badge
+                  id={sectionChipId(section.title)}
+                  variant="light"
+                  color="gray"
+                  leftSection={<LockSimpleIcon size={12} aria-hidden />}
+                >
+                  From Annual income
+                </Badge>
+              ) : undefined
+            }
           >
             {renderFields(section.fields)}
           </FormSection>
         ))}
         <Button type="submit" loading={isLoading} fullWidth>
-          {schema.submitLabel ?? "Create Document"}
+          {submitLabel}
         </Button>
       </Stack>
     </form>
@@ -402,13 +529,19 @@ export function WodaForm(props: WodaFormProps) {
  */
 export function createSchemaForm(
   schema: WodaFormSchema,
-  { displayName, transformSubmit, clipboardFamily }: CreateSchemaFormOptions,
+  {
+    displayName,
+    transformSubmit,
+    clipboardFamily,
+    documentType,
+  }: CreateSchemaFormOptions,
 ): SchemaFormComponent {
   function SchemaForm({ onSubmit, ...props }: DocumentFormProps) {
     return (
       <WodaForm
         schema={schema}
         clipboardFamily={clipboardFamily}
+        documentType={documentType}
         onSubmit={(content) =>
           onSubmit(transformSubmit ? transformSubmit(content) : content)
         }

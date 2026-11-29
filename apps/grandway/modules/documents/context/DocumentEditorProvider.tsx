@@ -27,12 +27,14 @@ import {
   documentsByApplicantPrefix,
 } from "../documents.queryKeys";
 import { DocumentUnavailable } from "../components/DocumentUnavailable";
+import { useIncomeSyncPush } from "../hooks/useIncomeSyncPush";
 import { useSignatures } from "../hooks/useSignatures";
 import { getDefaultDocumentContent } from "../utils/defaultDocumentContent";
 import { seededDefaultContent } from "./quickCreateContent";
 import { getDefaultLabel, getTemplateVersion } from "../documentTypeConfig";
 import { findBankPartner } from "../utils/documentTypeMenu";
 import { describeContentSaveError } from "../utils/contentFieldErrors";
+import { isIncomeMaster, seedFromIncomeMaster } from "../utils/wodaIncomeSync";
 import { confirmLeaveWithUnsavedChanges } from "../hooks/useUnsavedChangesGuard";
 import {
   STATUS_META,
@@ -61,6 +63,11 @@ const DocumentEditorContext = createContext<DocumentEditorContextValue | null>(
 function refuseLocally(title: string, message: string): never {
   notifications.show({ title, message, color: "red" });
   throw new Error(message);
+}
+
+/** The editor's context, or `null` outside the editor (no throw). */
+export function useOptionalDocumentEditor() {
+  return useContext(DocumentEditorContext);
 }
 
 export function useDocumentEditor() {
@@ -236,6 +243,12 @@ export function DocumentEditorProvider({
 
   // ── Content updates ──────────────────────────────────────────────────────
 
+  // An Annual income save fills the letters linked to it (`utils/wodaIncomeSync`).
+  const pushIncomeToFollowers = useIncomeSyncPush({
+    documentsRef,
+    writeDocumentToCache,
+  });
+
   const updateMutation = useMutation({
     mutationFn: ({ id, content }: { id: string; content: DocumentContent }) =>
       documentsApi.update(id, { content }),
@@ -288,8 +301,11 @@ export function DocumentEditorProvider({
       }
       setHasPendingEdits(true);
       await updateContentAsync({ id: documentId, content });
+      if (doc && isIncomeMaster(doc.type)) {
+        pushIncomeToFollowers(documentId, content);
+      }
     },
-    [updateContentAsync, canEdit],
+    [updateContentAsync, canEdit, pushIncomeToFollowers],
   );
 
   // Render-only content update (bank Customizations panel): reflect in the local cache so the
@@ -349,10 +365,14 @@ export function DocumentEditorProvider({
       type: DocumentType;
       applicant: string;
     }) => {
-      const { content, prefillFailed } = await seededDefaultContent(
-        queryClient,
+      const seeded = await seededDefaultContent(queryClient, type, applicant);
+      const { prefillFailed } = seeded;
+      // A Tax clearance / Occupation / … letter starts linked to the newest
+      // Annual income letter, when there is one, and filled from it.
+      const content = seedFromIncomeMaster(
         type,
-        applicant,
+        seeded.content,
+        documentsRef.current,
       );
       const doc = await documentsApi.create({
         applicantId: applicant,
