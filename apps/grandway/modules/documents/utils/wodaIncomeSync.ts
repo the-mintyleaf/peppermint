@@ -224,13 +224,25 @@ const sameText = (a: unknown, b: unknown) =>
     .toLowerCase();
 
 /**
- * Occupation's table from the master's: one row per income source, by name.
- * A row keeps the owner it had under the same name; a new source starts blank.
+ * Occupation's table from the master's: one row per income source. A row keeps
+ * the owner of the follower's row with the same name, each follower row used
+ * once and in order, so two "Farming" rows keep their two owners. A source with
+ * no name matches nothing and starts with no owner.
  */
 function namesOnlyRows(masterRows: IncomeRow[], followerRows: IncomeRow[]) {
+  const used = new Set<number>();
   return masterRows.map((row) => {
-    const kept = followerRows.find((own) => sameText(own.name, row.name));
-    return { name: row.name ?? "", owner: kept?.owner ?? "" };
+    const named = String(row.name ?? "").trim() !== "";
+    const index = named
+      ? followerRows.findIndex(
+          (own, i) => !used.has(i) && sameText(own.name, row.name),
+        )
+      : -1;
+    if (index >= 0) used.add(index);
+    return {
+      name: row.name ?? "",
+      owner: index >= 0 ? (followerRows[index].owner ?? "") : "",
+    };
   });
 }
 

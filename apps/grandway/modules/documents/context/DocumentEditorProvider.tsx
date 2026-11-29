@@ -243,9 +243,18 @@ export function DocumentEditorProvider({
 
   // ── Content updates ──────────────────────────────────────────────────────
 
+  // The workspace's documents as the cache holds them right now. `documentsRef`
+  // only catches up after a render, which a save or create can run ahead of.
+  const readCachedDocuments = useCallback(
+    () =>
+      queryClient.getQueryData<Document[]>(scopeKey) ?? documentsRef.current,
+    [queryClient, scopeKey],
+  );
+
   // An Annual income save fills the letters linked to it (`utils/wodaIncomeSync`).
+  // Workspace only: a standalone editor holds one document, not its siblings.
   const pushIncomeToFollowers = useIncomeSyncPush({
-    documentsRef,
+    getDocuments: readCachedDocuments,
     writeDocumentToCache,
   });
 
@@ -301,11 +310,11 @@ export function DocumentEditorProvider({
       }
       setHasPendingEdits(true);
       await updateContentAsync({ id: documentId, content });
-      if (doc && isIncomeMaster(doc.type)) {
+      if (applicantId && doc && isIncomeMaster(doc.type)) {
         pushIncomeToFollowers(documentId, content);
       }
     },
-    [updateContentAsync, canEdit, pushIncomeToFollowers],
+    [updateContentAsync, canEdit, pushIncomeToFollowers, applicantId],
   );
 
   // Render-only content update (bank Customizations panel): reflect in the local cache so the
@@ -372,7 +381,7 @@ export function DocumentEditorProvider({
       const content = seedFromIncomeMaster(
         type,
         seeded.content,
-        documentsRef.current,
+        readCachedDocuments(),
       );
       const doc = await documentsApi.create({
         applicantId: applicant,

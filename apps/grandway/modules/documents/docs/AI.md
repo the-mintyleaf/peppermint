@@ -339,6 +339,8 @@ table).
   provider: `seedFromIncomeMaster`). **Every other letter stays unlinked** (created
   before an income letter existed, or before this feature), so a new or near-blank
   income letter never overwrites it. The operator links it from the form.
+- **Workspace only.** A standalone editor holds one document, so there the forms are
+  plain (no banner, no locks) and an Annual income save pushes nothing.
 - **States** (`incomeSyncState`): `linked`, `unlinked`, `master-removed` (linked, but
   its income letter was removed: fields unlock).
 - **Follower form** (`WodaForm` with `documentType`, `components/IncomeSyncBanner`):
@@ -357,8 +359,10 @@ table).
   N letters".
 - **Push** (`hooks/useIncomeSyncPush`, called from `saveDocumentContent` after an
   Annual income save, whatever the save path):
-  - Each linked follower whose shared fields differ is merged from its cached content
-    and saved whole.
+  - Each linked follower whose shared fields differ is merged from its content as
+    cached at that moment (`readCachedDocuments`, not the render-lagged ref) and saved
+    whole. Content has no revision check, so a follower's own panel save already in
+    flight can still race it.
   - Ready letters are updated too and named "(ready)".
   - A follower with `isEditable === false` is skipped.
   - One toast reports it: green when updated; yellow when some were skipped; red, not

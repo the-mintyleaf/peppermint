@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, type RefObject } from "react";
+import { useCallback } from "react";
 import { notifications, useMutation } from "@peppermint/ui";
 
 import { documentsApi } from "../documents.api";
@@ -63,14 +63,18 @@ function notifyPush({ updated, skipped, failed }: PushSummary) {
 /**
  * After an Annual income letter is saved, writes its shared fields into every
  * letter linked to it (`utils/wodaIncomeSync.ts`). Each follower is merged from
- * its freshest cached content and saved whole, like any content save. One toast
+ * its content as cached when the push runs (which includes a Customizations
+ * change still waiting to save, since panels preview into the cache) and saved
+ * whole, like any content save. There is no revision check on content, so a
+ * panel save already in flight for the same follower can still race it. One toast
  * reports the outcome; letters already up to date are left alone and not named.
  */
 export function useIncomeSyncPush({
-  documentsRef,
+  getDocuments,
   writeDocumentToCache,
 }: {
-  documentsRef: RefObject<Document[]>;
+  /** The workspace's documents as cached right now (read when the push runs). */
+  getDocuments: () => Document[];
   writeDocumentToCache: (doc: Document) => void;
 }) {
   const { mutate } = useMutation({
@@ -81,7 +85,7 @@ export function useIncomeSyncPush({
       masterId: string;
       masterContent: DocumentContent;
     }): Promise<PushSummary> => {
-      const followers = linkedFollowers(documentsRef.current ?? [], masterId);
+      const followers = linkedFollowers(getDocuments(), masterId);
       const summary: PushSummary = { updated: [], skipped: [], failed: [] };
       await Promise.all(
         followers.map(async (follower) => {

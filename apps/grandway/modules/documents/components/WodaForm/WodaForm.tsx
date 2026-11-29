@@ -222,8 +222,9 @@ export function WodaForm(props: WodaFormProps) {
   // described by their section's "From Annual income" chip.
   const lockedFields = sync.lockedFields(form.values);
   const lockedColumns = sync.lockedColumns(form.values);
+  // An id token: no whitespace (section titles have spaces).
   const sectionChipId = (sectionTitle: string) =>
-    `${syncChipPrefix}-${sectionTitle}`;
+    `${syncChipPrefix}-${sectionTitle.replace(/[^A-Za-z0-9_-]+/g, "-")}`;
   const fieldSection = new Map(
     schema.sections.flatMap((section) =>
       section.fields.map((field) => [field.name, section.title] as const),

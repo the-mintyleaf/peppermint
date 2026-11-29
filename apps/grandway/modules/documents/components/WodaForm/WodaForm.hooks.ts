@@ -39,7 +39,8 @@ const NO_LOCKS = new Set<string>();
 /**
  * A Woda form's part in the Annual income sync (`utils/wodaIncomeSync.ts`):
  * whether it is the master, a follower or neither, and what that locks.
- * Outside the document editor (no context) it is neither.
+ * Outside an applicant's workspace (no editor, or a standalone document) it is
+ * neither, and the form is fully editable.
  */
 export function useWodaIncomeSync(
   documentType: string | undefined,
@@ -47,11 +48,16 @@ export function useWodaIncomeSync(
   const editor = useOptionalDocumentEditor();
   const documents = editor?.documents ?? [];
   const type = documentType ?? "";
-  const role = isIncomeMaster(type)
-    ? "master"
-    : isIncomeFollower(type)
-      ? "follower"
-      : null;
+  // Only in an applicant's workspace: a standalone editor holds this one
+  // document, so a follower would wrongly see its master as removed.
+  const inWorkspace = Boolean(editor?.applicantId) && !editor?.isStandalone;
+  const role = !inWorkspace
+    ? null
+    : isIncomeMaster(type)
+      ? "master"
+      : isIncomeFollower(type)
+        ? "follower"
+        : null;
   const isLinked = (values: Values) =>
     role === "follower" && incomeSyncState(documents, values).kind === "linked";
 
