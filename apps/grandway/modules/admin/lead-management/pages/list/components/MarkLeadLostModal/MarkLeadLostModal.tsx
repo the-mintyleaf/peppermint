@@ -5,17 +5,18 @@ import {
   Alert,
   Button,
   Group,
+  CreatableSelect,
   Modal,
-  Select,
   Stack,
   Textarea,
 } from "@peppermint/ui";
 import { WarningIcon } from "@phosphor-icons/react/dist/csr/Warning";
 import {
+  referenceEntryOption,
+  useCreatableLossReason,
   useLossReasons,
   useMarkLeadLost,
 } from "../../../../leadManagement.hooks";
-import { referenceEntryLabel } from "../../../../referenceEntry.utils";
 import type { MarkLeadLostModalProps } from "./MarkLeadLostModal.types";
 
 /**
@@ -29,7 +30,8 @@ export function MarkLeadLostModal({
   opened,
   onClose,
 }: MarkLeadLostModalProps) {
-  const { data: reasons = [] } = useLossReasons();
+  const { data: reasons = [], isLoading: reasonsLoading } = useLossReasons();
+  const { creatableProps: reasonCreatable } = useCreatableLossReason();
   const [reasonId, setReasonId] = useState<string | null>(null);
   const [detail, setDetail] = useState("");
   const mutation = useMarkLeadLost(lead.id);
@@ -62,13 +64,21 @@ export function MarkLeadLostModal({
           It stays in the system and can be reopened later — nothing is deleted.
         </Alert>
 
-        <Select
+        <CreatableSelect
           label="Reason"
           placeholder="Why isn't this proceeding?"
-          data={reasons.map((r) => ({
-            value: r.id,
-            label: referenceEntryLabel(r),
-          }))}
+          description={
+            reasonCreatable.canCreate
+              ? "Type a new reason to add one you don't see."
+              : undefined
+          }
+          data={reasons.map(referenceEntryOption)}
+          loading={reasonsLoading}
+          nothingFoundMessage={
+            reasonCreatable.canCreate
+              ? "No matching reason"
+              : "No matching reason. Ask an admin to add it."
+          }
           required
           disabled={mutation.isPending}
           value={reasonId}
@@ -76,6 +86,7 @@ export function MarkLeadLostModal({
             setReasonId(value);
             setDetail("");
           }}
+          {...reasonCreatable}
         />
 
         {detailRequired ? (

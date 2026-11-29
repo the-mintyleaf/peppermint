@@ -34,6 +34,8 @@ interface UseCreatableReferenceOptions<TEntity> {
   findExisting: (name: string) => Promise<TEntity[]>;
   /** Look the name up before creating (for lists the picker only has page 1 of). */
   checkFirst?: boolean;
+  /** Whether a refusal means "it already exists". Default: HTTP 409. */
+  isDuplicate?: (error: unknown) => boolean;
   /** For code + name resources: the code the typed name becomes. */
   deriveCode?: (name: string) => string;
   /** Keys refetched once one is created, so the picker lists it. */
@@ -57,7 +59,7 @@ type CreatableProps = Pick<
  * `CreatableSelect`: spread `creatableProps` onto the select.
  *
  * - Creating selects the new option; no success toast (the field shows it).
- * - A 409 duplicate selects the existing entry found by name, silently. Found
+ * - A duplicate (409 by default) selects the existing entry found by name. Found
  *   nowhere (retired, or the code is taken under another name) → an error under
  *   the field pointing to where the list is managed.
  * - Any other refusal is a red notification, and the typed text stays.
@@ -70,6 +72,7 @@ export function useCreatableReference<TEntity>({
   nameOf,
   findExisting,
   checkFirst = false,
+  isDuplicate = isConflict,
   deriveCode,
   invalidateKeys,
   errorTitle,
@@ -83,7 +86,7 @@ export function useCreatableReference<TEntity>({
     errorTitle,
     getErrorMessage,
     invalidateKeys,
-    shouldNotifyError: (error) => !isConflict(error),
+    shouldNotifyError: (error) => !isDuplicate(error),
   });
   const { mutateAsync } = mutation;
 
@@ -105,7 +108,7 @@ export function useCreatableReference<TEntity>({
       try {
         return toOption(await mutateAsync(name));
       } catch (error) {
-        if (!isConflict(error)) throw error;
+        if (!isDuplicate(error)) throw error;
         const existing = await findByName(name);
         if (existing) return toOption(existing);
         throw new CreateOptionError(
@@ -113,7 +116,7 @@ export function useCreatableReference<TEntity>({
         );
       }
     },
-    [checkFirst, findByName, mutateAsync, noun, toOption],
+    [checkFirst, findByName, isDuplicate, mutateAsync, noun, toOption],
   );
 
   return {
