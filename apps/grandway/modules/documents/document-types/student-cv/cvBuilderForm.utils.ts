@@ -64,82 +64,98 @@ const year = z
 
 const monthOrder = (value: string) => value; // `YYYY-MM` sorts as text
 
-export const cvBuilderSchema = z.object({
-  personal: z
-    .object({
-      full_name: required("Full name"),
-      email: z
-        .string()
-        .trim()
-        .refine((v) => v === "" || z.string().email().safeParse(v).success, {
-          message: "Enter an email address like name@example.com",
-        }),
-    })
-    .passthrough(),
-  educations: z.array(
-    z
+export const cvBuilderSchema = z
+  .object({
+    personal: z
       .object({
-        qualification: required("Qualification"),
-        institution: required("Institution"),
-        start_year: year,
-        end_year: year,
+        full_name: required("Full name"),
+        email: z
+          .string()
+          .trim()
+          .refine((v) => v === "" || z.string().email().safeParse(v).success, {
+            message: "Enter an email address like name@example.com",
+          }),
       })
-      .passthrough()
-      .refine(
-        (e) =>
-          e.start_year === null ||
-          e.end_year === null ||
-          e.end_year >= e.start_year,
-        {
-          message: "End year must be after the start year",
-          path: ["end_year"],
-        },
-      ),
-  ),
-  experiences: z.array(
-    z
-      .object({
-        job_title: required("Job title"),
-        employer: required("Employer"),
-        start: z.string(),
-        end: z.string(),
-        is_current: z.boolean(),
-      })
-      .passthrough()
-      .refine(
-        (e) =>
-          e.is_current ||
-          e.start === "" ||
-          e.end === "" ||
-          monthOrder(e.end) >= monthOrder(e.start),
-        { message: "End date must be after the start date", path: ["end"] },
-      ),
-  ),
-  languages: z.array(
-    z.object({ language: required("Language") }).passthrough(),
-  ),
-  language_tests: z.array(
-    z
-      .object({ test: required("Test"), overall: required("Overall score") })
       .passthrough(),
-  ),
-  trainings: z.array(
-    z.object({ title: required("Title"), year }).passthrough(),
-  ),
-  references: z.array(z.object({ name: required("Name") }).passthrough()),
-  custom: z
-    .object({
-      title: z.string(),
-      entries: z.array(
-        z.object({ heading: required("Heading"), year }).passthrough(),
-      ),
-    })
-    .passthrough()
-    .refine((c) => c.entries.length === 0 || c.title.trim() !== "", {
-      message: "Give the section a title",
-      path: ["title"],
-    }),
-});
+    educations: z.array(
+      z
+        .object({
+          qualification: required("Qualification"),
+          institution: required("Institution"),
+          start_year: year,
+          end_year: year,
+        })
+        .passthrough()
+        .refine(
+          (e) =>
+            e.start_year === null ||
+            e.end_year === null ||
+            e.end_year >= e.start_year,
+          {
+            message: "End year must be after the start year",
+            path: ["end_year"],
+          },
+        ),
+    ),
+    experiences: z.array(
+      z
+        .object({
+          job_title: required("Job title"),
+          employer: required("Employer"),
+          start: z.string(),
+          end: z.string(),
+          is_current: z.boolean(),
+        })
+        .passthrough()
+        .refine(
+          (e) =>
+            e.is_current ||
+            e.start === "" ||
+            e.end === "" ||
+            monthOrder(e.end) >= monthOrder(e.start),
+          { message: "End date must be after the start date", path: ["end"] },
+        ),
+    ),
+    languages: z.array(
+      z.object({ language: required("Language") }).passthrough(),
+    ),
+    language_tests: z.array(
+      z
+        .object({ test: required("Test"), overall: required("Overall score") })
+        .passthrough(),
+    ),
+    trainings: z.array(
+      z.object({ title: required("Title"), year }).passthrough(),
+    ),
+    // Each referee's name is required only while they print (see the superRefine).
+    references: z.array(z.object({ name: z.string() }).passthrough()),
+    references_on_request: z.boolean(),
+    custom: z
+      .object({
+        title: z.string(),
+        entries: z.array(
+          z.object({ heading: required("Heading"), year }).passthrough(),
+        ),
+      })
+      .passthrough()
+      .refine((c) => c.entries.length === 0 || c.title.trim() !== "", {
+        message: "Give the section a title",
+        path: ["title"],
+      }),
+  })
+  .superRefine((values, ctx) => {
+    // "Available on request" hides the referees, so their fields can't hold errors.
+    if (values.references_on_request) return;
+    values.references.forEach((reference, index) => {
+      if (reference.name.trim() === "") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["references", index, "name"],
+          message: "Name is required",
+        });
+      }
+    });
+  });
 
 /** Which tab a form error path belongs to (`educations.2.institution` → education). */
 export function tabOfPath(path: string): CvFormTab {

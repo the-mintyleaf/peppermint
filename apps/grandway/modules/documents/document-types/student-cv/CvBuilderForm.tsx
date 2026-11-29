@@ -20,6 +20,7 @@ import {
   useFormInstance,
 } from "@peppermint/admin";
 
+import { useDocumentEditor } from "../../context";
 import { useDocumentPrefill } from "../../hooks/useDocumentPrefill";
 import type { DocumentFormProps } from "../../documents.types";
 import {
@@ -118,9 +119,13 @@ function CvBuilderFormBody({
   const [tab, setTab] = useState<CvFormTab>("personal");
   const isBuilt = isCvBuilderContent(existing);
 
+  // The content as it is now, not as it was when the modal opened: a
+  // Customizations change saved since then must survive this save.
+  const editor = useDocumentEditor();
   const handleFinalSubmit = async (values: CvBuilderFormValues) => {
+    const latest = editor.activeDocument?.content ?? existing;
     try {
-      await onSubmit(toCvContent(values, existing));
+      await onSubmit(toCvContent(values, latest));
     } catch {
       // The editor has toasted the refusal and keeps the modal open.
     }

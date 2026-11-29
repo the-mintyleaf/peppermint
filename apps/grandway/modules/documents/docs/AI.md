@@ -274,8 +274,9 @@ visibility and `page_break_before`).
   - **Seeding.** A CV never built opens seeded from the prefill once: personal
     details, education (newest first; B.S. years converted to A.D. and flagged
     "check the years"), test results. Work experience has no source; it is typed.
-  - **Saving.** The form writes only its own keys onto the stored body
-    (`toCvContent`).
+  - **Saving.** The form writes only its own keys onto the document's content as
+    it is at save time, not as it was when the modal opened (`toCvContent`), so a
+    Customizations change made meanwhile survives.
 - **Customizations** (`CvBuilderConfigBar`, `usePanelContentPersist`): layout, accent
   (`CV_ACCENTS`, dark enough for coloured text), font, the section list
   (show/hide, up/down, "Start on a new page"), the overflow alert, then the page gaps.
@@ -283,9 +284,11 @@ visibility and `page_break_before`).
 - **Pagination is manual.** Print clips each sheet, so the template renders one
   page element per "Start on a new page" break, measures each page, and reports
   a too-full one (`cvOverflow.ts`: a window event, so the template stays free of
-  editor state). The preview marks the cut; the panel names the page and section.
-- **Adapter** (`CvTemplate.tsx`): stored values win; a CV never built shows the
-  applicant's name, email and phone from the summary. Photo: stored `image`
+  editor state; the last report per document is kept, so a panel that opens later
+  still sees it). The preview marks the cut; the panel names the page and section.
+- **Adapter** (`CvTemplate.tsx`): a built CV prints only what it stores (an empty
+  phone stays empty); a CV never built shows the applicant's name, email and phone
+  from the summary. Photo: stored `image`
   override, else the applicant's photograph.
 - Standard and Extended CVs are separate types. Their Edit fields now open with
   the saved values (`utils/savedFormValues.ts`).

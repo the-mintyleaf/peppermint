@@ -61,6 +61,8 @@ export interface CvEntryField {
   span?: 1 | 2 | 3 | 4 | 6;
   /** Snippets button on free text (`cv.<list>.<name>`). */
   clipboard?: boolean;
+  /** Disable the input for this entry (e.g. End while "currently work here"). */
+  disabledWhen?: (entry: Record<string, unknown>) => boolean;
 }
 
 export interface CvListEditorProps {

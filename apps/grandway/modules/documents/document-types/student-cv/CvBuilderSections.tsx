@@ -248,7 +248,13 @@ const EXPERIENCE_FIELDS: CvEntryField[] = [
     span: 2,
   },
   { name: "start", label: "Start", kind: "month", span: 2 },
-  { name: "end", label: "End", kind: "month", span: 2 },
+  {
+    name: "end",
+    label: "End",
+    kind: "month",
+    span: 2,
+    disabledWhen: (entry) => entry.is_current === true,
+  },
   {
     name: "responsibilities",
     label: "Responsibilities",

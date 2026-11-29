@@ -110,7 +110,9 @@ export function CvListEditor({
             size="xs"
             variant="subtle"
             onClick={() => {
-              form.insertListItem(path, removed, index);
+              // Clamped: other entries may have been removed since.
+              const length = readList(form.getValues(), path).length;
+              form.insertListItem(path, removed, Math.min(index, length));
               notifications.hide(id);
             }}
           >
@@ -257,6 +259,7 @@ function EntryFields({
 }: CvEntryFieldsProps) {
   const { form } = useFormInstance<CvBuilderFormValues>();
   const clip = bindClipboardFields(form, { family: "cv", disabled });
+  const entry = readList(form.getValues(), path)[index] ?? {};
   return (
     <Stack gap="sm" pt="sm">
       <Grid gap="sm" columns={6}>
@@ -265,7 +268,7 @@ function EntryFields({
             <EntryInput
               fieldPath={`${path}.${index}.${field.name}`}
               field={field}
-              disabled={disabled}
+              disabled={disabled || field.disabledWhen?.(entry) === true}
               clip={clip}
             />
           </Grid.Col>

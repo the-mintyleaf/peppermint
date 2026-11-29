@@ -28,8 +28,16 @@ export interface CvOverflowReport {
   overflows: CvPageOverflow[];
 }
 
+/**
+ * The last report per document, so a panel that mounts after the template has
+ * measured (opening the panel, switching document) starts from it rather than
+ * from "fits", since the template reports only when the result changes.
+ */
+const lastReports = new Map<string, CvPageOverflow[]>();
+
 /** Called by the template after it measures (only when the result changed). */
 export function reportCvOverflow(report: CvOverflowReport): void {
+  lastReports.set(report.documentId, report.overflows);
   globalThis.dispatchEvent?.(
     new CustomEvent<CvOverflowReport>(CV_OVERFLOW_EVENT, { detail: report }),
   );
@@ -37,7 +45,14 @@ export function reportCvOverflow(report: CvOverflowReport): void {
 
 /** The panel's view of one document's overflow, kept up to date. */
 export function useCvOverflow(documentId: string): CvPageOverflow[] {
-  const [overflows, setOverflows] = useState<CvPageOverflow[]>([]);
+  const [overflows, setOverflows] = useState<CvPageOverflow[]>(
+    () => lastReports.get(documentId) ?? [],
+  );
+  const [shownFor, setShownFor] = useState(documentId);
+  if (shownFor !== documentId) {
+    setShownFor(documentId);
+    setOverflows(lastReports.get(documentId) ?? []);
+  }
   useEffect(() => {
     const handle = (event: Event) => {
       const { detail } = event as CustomEvent<CvOverflowReport>;
