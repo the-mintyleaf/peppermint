@@ -58,6 +58,33 @@ radius="md" maw={420}`), not `ModalPaper` (that's for admin content areas under 
 
 ---
 
+## Pickers that create their own options
+
+A picker whose options come from another resource lets an Admin add a missing one
+from the form (`CreatableSelect` + `lib/useCreatableReference.ts`; one `useCreatable…`
+hook per resource beside that resource's other hooks):
+
+| Picker             | Where                                                                                         | Hook                            |
+| ------------------ | --------------------------------------------------------------------------------------------- | ------------------------------- |
+| Country            | institution form, checklist template form, journey form                                       | `useCreatableCountry(toOption)` |
+| Field of study     | program form                                                                                  | `useCreatableField`             |
+| Campus             | program form (after an institution is chosen)                                                 | `useCreatableCampus`            |
+| Institution        | program form: an inline name + country panel (`InstitutionQuickCreate`), never a nested modal | `useQuickCreateInstitution`     |
+| Lead source        | lead form                                                                                     | `useCreatableLeadSource`        |
+| Loss reason        | mark-lost dialog                                                                              | `useCreatableLossReason`        |
+| Clipboard category | snippet form (anyone: each user owns their clipboard)                                         | `useCreatableClipboardCategory` |
+
+- **A duplicate selects the existing entry.** On a 409 (clipboard: 400
+  `AUTH_CLIPBOARD_CATEGORY_NAME_TAKEN`, via `isDuplicate`) the hook looks the name up
+  and selects it, with no red toast. Countries and fields are looked up first with
+  `?q=`, because the pickers hold only the first 100. Found nowhere (retired, or the
+  code is taken under another name) → an error under the field.
+- **Not creatable inline, by design:** applicant, journey and program pickers, and the
+  checklist template picker. They get a `ManageLink` in their description, gated on
+  the capability for that page. Signatories aren't creatable inline either: a new one
+  starts as a draft, and the picker lists only active ones. Fixed-list pickers with a
+  ManageLink refetch on window focus (the app default is off).
+
 ## App structure
 
 ```
@@ -81,9 +108,9 @@ apps/grandway/
 │       (no /admin/dashboard route — the dashboard IS /admin, via ModuleAdminHome)
 ├── documents/{workspace/[applicantId],standalone/[documentId]}/page.tsx  # → DocumentEditor — full-screen, DELIBERATELY OUTSIDE app/admin (no AdminShell/sidenav); uses LayoutDocuments
 ├── layouts/{app,admin,documents}/  # LayoutApp (html/theme), LayoutAdmin (shell + authority nav), LayoutDocuments (chrome-less editor shell — no sidenav)
-├── lib/                     # api.ts, authTokens.ts, deviceId.ts, authErrorMessages.ts, useDeepLinkSearch.ts (`?q=` global-search deep links)
+├── lib/                     # api.ts, authTokens.ts, deviceId.ts, authErrorMessages.ts, useDeepLinkSearch.ts (`?q=` global-search deep links), referenceCode.ts (name → immutable `code` for lead sources, loss reasons, countries, fields), useCreatableReference.ts (wires a reference resource to `@peppermint/ui` `CreatableSelect`: create row, duplicate → select the existing entry, no success toast)
 ├── config/{theme,nav,access}/  # Mantine theme + admin nav + THE capability model (`access/` is the only place authority_type is read)
-├── components/              # RequireCapability (THE gate; the three below are thin aliases), RequireAuth, RequireStaff, RequireLeadAccess, RequireDocumentAccess, QueryErrorState, StatusSwitchButton, InlineStageSwitch (shared inline stage/status cell switch), FormSection (divider+heading form-section wrapper), profile/ (shared profile design language: ProfileLayout 2-col sticky, ProfileSidebar, ProfileField label xs/value sm, ProfilePanelHeader one per tab panel, ProfileSection, ProfileList + ProfileListRow, ProfileCard, ProfileTabs underline, HistoryTable), notes-panel/ (NotesPanel — adapter-driven General/Visit notes for the lead drawer and applicant file: backdated `noted_at`, edit/delete for the author or an Admin, `readOnlyReason`), academic/ (qualification / score / calendar / language-test labels and score rules, LanguageTestsField repeatable FormWrapper editor, row Zod schema, payload mappers, applyApiFieldErrors)
+├── components/              # RequireCapability (THE gate; the three below are thin aliases), RequireAuth, RequireStaff, RequireLeadAccess, RequireDocumentAccess, QueryErrorState, StatusSwitchButton, InlineStageSwitch (shared inline stage/status cell switch), FormSection (divider+heading form-section wrapper), ManageLink (quiet "Manage …" new-tab link in a picker's description, for records too big to create inline), profile/ (shared profile design language: ProfileLayout 2-col sticky, ProfileSidebar, ProfileField label xs/value sm, ProfilePanelHeader one per tab panel, ProfileSection, ProfileList + ProfileListRow, ProfileCard, ProfileTabs underline, HistoryTable), notes-panel/ (NotesPanel — adapter-driven General/Visit notes for the lead drawer and applicant file: backdated `noted_at`, edit/delete for the author or an Admin, `readOnlyReason`), academic/ (qualification / score / calendar / language-test labels and score rules, LanguageTestsField repeatable FormWrapper editor, row Zod schema, payload mappers, applyApiFieldErrors)
 └── modules/
     ├── sign-in/             # branded layout (SignIn.tsx) + components/SignInPanel (credentials/MFA form)
     ├── password-change/     # forced first-login change (FormWrapper), Paper withBorder card

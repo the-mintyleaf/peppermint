@@ -2,6 +2,9 @@
 
 import { Select, Stack, Text, useQuery } from "@peppermint/ui";
 import { useFormInstance } from "@peppermint/admin";
+
+import { ManageLink } from "@/components/ManageLink";
+import { useCapabilities } from "@/config/access";
 // Concrete-file imports, never the applicant-journeys barrel — avoids a
 // barrel-to-barrel import cycle (offers.api.ts / offers' JourneyPickerField precedent).
 import { listJourneys } from "@/modules/admin/applicant-journeys/applicantJourneys.api";
@@ -49,6 +52,7 @@ export function JourneyPickerField({
   applicantId?: string;
 }) {
   const { form } = useFormInstance<ChecklistCreateValues>();
+  const caps = useCapabilities();
 
   const params = {
     page: 1,
@@ -61,6 +65,8 @@ export function JourneyPickerField({
   const { data, isFetching, isError } = useQuery({
     queryKey: journeyQueryKeys.list(params),
     queryFn: () => listJourneys(params),
+    // A journey added in the "Manage journeys" tab shows up here on return.
+    refetchOnWindowFocus: true,
   });
 
   const journeys = data?.data ?? [];
@@ -75,9 +81,19 @@ export function JourneyPickerField({
       <Select
         label="Journey"
         description={
-          applicantId
-            ? "Which of this applicant's objectives is it for? Not changeable later."
-            : "Which applicant is this checklist for? Not changeable later."
+          <>
+            {applicantId
+              ? "Which of this applicant's objectives is it for? Not changeable later."
+              : "Which applicant is this checklist for? Not changeable later."}
+            {caps.journeys ? (
+              <>
+                {" "}
+                <ManageLink href="/admin/applicant-journeys">
+                  Manage journeys
+                </ManageLink>
+              </>
+            ) : null}
+          </>
         }
         placeholder={
           applicantId
