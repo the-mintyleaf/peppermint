@@ -41,8 +41,9 @@ interface PanelContentPersist<TChange extends object> {
  *   (`onPersist`), merged onto the freshest content: `content` is PATCHed whole;
  * - a change still waiting when the control unmounts (panel closed, document
  *   switched) is saved then, to the document it was made on;
- * - a refused save puts only this control's keys back to what was saved and
- *   reports why, so preview and print never show a choice the server did not keep;
+ * - a refused save puts only this control's keys back to the newest saved values
+ *   and reports why, so preview and print never show a choice the server did
+ *   not keep;
  * - an older save's outcome never undoes a newer one.
  */
 export function usePanelContentPersist<TChange extends object>({
@@ -77,8 +78,11 @@ export function usePanelContentPersist<TChange extends object>({
   restoreRef.current = restore;
 
   const pendingRef = useRef<TChange | null>(null);
-  // The content before the first unsaved change: what a refused save restores from.
-  const savedContentRef = useRef<DocumentContent | null>(null);
+  // The newest content the server is known to hold for this panel's keys: what a
+  // refused save restores from. Starts as the document as opened; moves forward
+  // only on a confirmed save, and only to a newer one than it already has.
+  const confirmedRef = useRef(doc.content);
+  const confirmedSeqRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveSeqRef = useRef(0);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -91,18 +95,19 @@ export function usePanelContentPersist<TChange extends object>({
   const persistNow = useCallback(() => {
     const change = pendingRef.current;
     if (!change) return;
-    const saved = savedContentRef.current;
     pendingRef.current = null;
-    savedContentRef.current = null;
     const savedFor = docIdRef.current;
     const seq = ++saveSeqRef.current;
-    const saving = onPersistRef.current?.(
-      applyRef.current(contentRef.current, change),
-    );
+    const sent = applyRef.current(contentRef.current, change);
+    const saving = onPersistRef.current?.(sent);
     if (!(saving instanceof Promise)) return;
     saving.then(
       () => {
         setRefusal(null);
+        if (seq > confirmedSeqRef.current) {
+          confirmedSeqRef.current = seq;
+          confirmedRef.current = sent;
+        }
         // The reply rewrites the cache with what was sent; put back anything
         // changed while the save was in flight.
         if (docIdRef.current === savedFor && pendingRef.current) {
@@ -110,13 +115,13 @@ export function usePanelContentPersist<TChange extends object>({
         }
       },
       (error: unknown) => {
-        if (
-          saved &&
-          docIdRef.current === savedFor &&
-          seq === saveSeqRef.current
-        ) {
+        // Only the newest save's refusal undoes the preview: a later save
+        // carries this change too and may have been kept.
+        if (docIdRef.current === savedFor && seq === saveSeqRef.current) {
           onUpdateRef.current(
-            withPending(restoreRef.current(contentRef.current, saved)),
+            withPending(
+              restoreRef.current(contentRef.current, confirmedRef.current),
+            ),
           );
         }
         setRefusal(getApiErrorMessage(error));
@@ -146,9 +151,6 @@ export function usePanelContentPersist<TChange extends object>({
     (next: TChange) => {
       if (locked) return;
       markUnsavedChanges();
-      if (savedContentRef.current === null) {
-        savedContentRef.current = contentRef.current;
-      }
       const pending = { ...pendingRef.current, ...next } as TChange;
       pendingRef.current = pending;
       // Every unsaved change, not just this one: a slider can fire twice before

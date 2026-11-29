@@ -3,7 +3,7 @@
 import { Stack } from "@peppermint/ui";
 import { PageLayoutControls } from "../../components/PageLayoutControls";
 import type { DocumentConfigBarProps } from "../../documents.types";
-import { LETTERHEAD_PAGE_GAPS } from "../../utils/pageLayout";
+import { BANK_PAGE_GAPS } from "../../utils/pageLayout";
 
 /**
  * Every bank document's Customizations panel: the header and footer gaps,
@@ -12,7 +12,7 @@ import { LETTERHEAD_PAGE_GAPS } from "../../utils/pageLayout";
 export function BankConfigBar(props: DocumentConfigBarProps) {
   return (
     <Stack p="xs">
-      <PageLayoutControls {...props} defaults={LETTERHEAD_PAGE_GAPS} />
+      <PageLayoutControls {...props} defaults={BANK_PAGE_GAPS} />
     </Stack>
   );
 }

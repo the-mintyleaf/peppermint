@@ -35,8 +35,10 @@ export interface PageGaps {
   bottom: number;
 }
 
-/** Letterhead documents (bank, Woda, LOR, MOI): today's 1in / 0.5in. */
-export const LETTERHEAD_PAGE_GAPS: PageGaps = { top: 1, bottom: 0.5 };
+/** Bank documents: the 1in / 0.5in they always printed with. */
+export const BANK_PAGE_GAPS: PageGaps = { top: 1, bottom: 0.5 };
+/** Woda, LOR and MOI letters: a 1in letterhead gap and, as before, no footer gap. */
+export const LETTER_PAGE_GAPS: PageGaps = { top: 1, bottom: 0 };
 /** Documents that fill the sheet (certificate, CVs): no gap unless one is set. */
 export const FULL_PAGE_GAPS: PageGaps = { top: 0, bottom: 0 };
 

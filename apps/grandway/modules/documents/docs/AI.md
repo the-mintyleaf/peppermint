@@ -127,17 +127,21 @@ inches; on LOR/MOI also `showHeaderLine` / `showHeaderRow`) and **saves them**,
 bank included (bank gaps used to be preview-only and were lost on reload).
 Rules and defaults are in `utils/pageLayout.ts`:
 
-- **Defaults per family.** Letterhead documents (bank, Woda, LOR, MOI) keep
-  1in / 0.5in (`LETTERHEAD_PAGE_GAPS`); the certificate and CVs fill the sheet,
-  so 0 / 0 (`FULL_PAGE_GAPS`). A document that stores no gap prints exactly as
-  before.
+- **Defaults per family, matching what each printed before.** Bank 1in / 0.5in
+  (`BANK_PAGE_GAPS`); Woda, LOR and MOI 1in / 0 (`LETTER_PAGE_GAPS`, since they
+  never had a footer gap); the certificate and CVs 0 / 0 (`FULL_PAGE_GAPS`).
+  `PageGap` requires its family's defaults, so none can pick up another's. A
+  document that stores no gap prints exactly as before.
+- **The footer gap is space after the content, as on bank pages**, not a band
+  pinned to the sheet's bottom. A statement's rows per page follow only the
+  header gap (`36 - (height-1)/0.2`, unchanged), so a large footer gap on a full
+  statement page can push its last rows off the sheet.
 - **Templates print gaps with `PageGap`** (`@/components/templates/PageGap`;
   bank's `BankPaddingSpace` is now a thin wrapper of it). It reads
   `storedHeaderProps` from the template context (what the document stores, no
   defaults) with its family's defaults. The certificate and CV adapters wrap
   their templates in `ContextEditor.Provider` for this. While a gap is being
   adjusted, every gap shows as a green band (`data-page-gap-active` on `<body>`).
-  A statement's rows per page still follow the header gap.
 - **LOR/MOI header switches** replace the legacy inverted `enableLine` /
   `enable` flags. Those are still read when the new key is unset
   (`isHeaderLineShown`, `isHeaderRowShown`), never written. Hidden items keep

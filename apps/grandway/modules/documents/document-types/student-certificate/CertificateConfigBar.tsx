@@ -117,8 +117,14 @@ export function CertificateConfigBar({
     saving.then(
       () => setRefusal(null),
       (error: unknown) => {
-        // Only undo the preview of the document this change was made on.
-        if (saved && docIdRef.current === savedFor) onUpdateRef.current(saved);
+        // Only undo the preview of the document this change was made on — and
+        // not the page gaps, which the page-layout control saves on its own.
+        if (saved && docIdRef.current === savedFor) {
+          onUpdateRef.current({
+            ...saved,
+            headerProps: contentRef.current.headerProps,
+          });
+        }
         setRefusal(toRefusal(error));
       },
     );

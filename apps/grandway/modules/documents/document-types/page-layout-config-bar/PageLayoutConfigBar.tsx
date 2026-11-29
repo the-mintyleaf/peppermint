@@ -3,7 +3,7 @@
 import { Stack } from "@peppermint/ui";
 import { PageLayoutControls } from "../../components/PageLayoutControls";
 import type { DocumentConfigBarProps } from "../../documents.types";
-import { FULL_PAGE_GAPS, LETTERHEAD_PAGE_GAPS } from "../../utils/pageLayout";
+import { FULL_PAGE_GAPS, LETTER_PAGE_GAPS } from "../../utils/pageLayout";
 
 /**
  * The LOR and MOI letters' Customizations panel: header and footer gaps, and
@@ -14,7 +14,7 @@ export function LetterConfigBar(props: DocumentConfigBarProps) {
     <Stack p="xs">
       <PageLayoutControls
         {...props}
-        defaults={LETTERHEAD_PAGE_GAPS}
+        defaults={LETTER_PAGE_GAPS}
         headerSwitches
       />
     </Stack>

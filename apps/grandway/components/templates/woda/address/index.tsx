@@ -9,6 +9,7 @@ import { configPageProps } from "../../templateprops";
 //context
 import { ContextEditor } from "@/components/layout/editor/editor.context";
 import { PageGap } from "@/components/templates/PageGap";
+import { LETTER_PAGE_GAPS } from "@/modules/documents/utils/pageLayout";
 import { wodaTextProps, wodaTitleProps } from "../wodaProps";
 import { WodaReferenceHeader } from "../WodaReferenceHeader";
 import { FormHandler } from "@/components/framework/FormHandler";
@@ -65,7 +66,7 @@ export function TemplatePermanentAddress() {
   return (
     <>
       <Paper p=".8in" className={classes.root} {...configPageProps}>
-        <PageGap position="top" />
+        <PageGap position="top" defaults={LETTER_PAGE_GAPS} />
         <WodaReferenceHeader values={form.values} />
         <Text
           {...propsTitle}
@@ -164,7 +165,7 @@ export function TemplatePermanentAddress() {
             )}
           </div>
         </SimpleGrid>
-        <PageGap position="bottom" />
+        <PageGap position="bottom" defaults={LETTER_PAGE_GAPS} />
       </Paper>
     </>
   );

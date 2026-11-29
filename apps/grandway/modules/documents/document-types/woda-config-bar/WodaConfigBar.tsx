@@ -9,7 +9,7 @@ import type {
   DocumentConfigBarProps,
   WodaContent,
 } from "../../documents.types";
-import { LETTERHEAD_PAGE_GAPS } from "../../utils/pageLayout";
+import { LETTER_PAGE_GAPS } from "../../utils/pageLayout";
 import {
   WODA_REFERENCE_LINES,
   isReferenceLineShown,
@@ -189,7 +189,7 @@ export function WodaConfigBar({
         onUpdate={onUpdate}
         onPersist={onPersist}
         disabled={disabled}
-        defaults={LETTERHEAD_PAGE_GAPS}
+        defaults={LETTER_PAGE_GAPS}
       />
     </Stack>
   );

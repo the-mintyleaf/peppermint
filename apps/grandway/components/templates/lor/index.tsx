@@ -6,6 +6,7 @@ import { configPageProps } from "../templateprops";
 import { ContextEditor } from "@/components/layout/editor/editor.context";
 import { PageGap } from "@/components/templates/PageGap";
 import {
+  LETTER_PAGE_GAPS,
   isHeaderLineShown,
   isHeaderRowShown,
 } from "@/modules/documents/utils/pageLayout";
@@ -128,7 +129,7 @@ function LorShell({
 
   return (
     <Paper p=".6in" className={classes.root} {...configPageProps}>
-      <PageGap position="top" />
+      <PageGap position="top" defaults={LETTER_PAGE_GAPS} />
 
       <Group
         justify="space-between"
@@ -190,7 +191,7 @@ function LorShell({
       )}
 
       {children}
-      <PageGap position="bottom" />
+      <PageGap position="bottom" defaults={LETTER_PAGE_GAPS} />
     </Paper>
   );
 }

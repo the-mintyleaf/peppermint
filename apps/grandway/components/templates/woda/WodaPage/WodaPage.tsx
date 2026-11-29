@@ -3,6 +3,7 @@
 import { Paper } from "@peppermint/ui";
 import { FormHandler } from "@/components/framework/FormHandler";
 import { PageGap } from "@/components/templates/PageGap";
+import { LETTER_PAGE_GAPS } from "@/modules/documents/utils/pageLayout";
 import { configPageProps } from "../../templateprops";
 import { WodaReferenceHeader } from "../WodaReferenceHeader";
 import type { WodaPageProps } from "./WodaPage.types";
@@ -17,10 +18,10 @@ export function WodaPage({ children }: WodaPageProps) {
 
   return (
     <Paper radius={0} p=".6in" className={classes.root} {...configPageProps}>
-      <PageGap position="top" />
+      <PageGap position="top" defaults={LETTER_PAGE_GAPS} />
       <WodaReferenceHeader values={form.values} />
       {children}
-      <PageGap position="bottom" />
+      <PageGap position="bottom" defaults={LETTER_PAGE_GAPS} />
     </Paper>
   );
 }

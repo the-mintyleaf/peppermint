@@ -4,6 +4,7 @@ import { Paper, SimpleGrid, Space, Text } from "@peppermint/ui";
 import classes from "./agriculture-income.module.css";
 import { configPageProps } from "../../templateprops";
 import { PageGap } from "@/components/templates/PageGap";
+import { LETTER_PAGE_GAPS } from "@/modules/documents/utils/pageLayout";
 import { wodaTextProps, wodaTitleProps } from "../wodaProps";
 import { WodaReferenceHeader } from "../WodaReferenceHeader";
 import { FormHandler } from "@/components/framework/FormHandler";
@@ -24,7 +25,7 @@ export function TemplateAgricultureIncome() {
   return (
     <>
       <Paper p=".6in" className={classes.root} {...configPageProps}>
-        <PageGap position="top" />
+        <PageGap position="top" defaults={LETTER_PAGE_GAPS} />
         <WodaReferenceHeader values={form.values} />
 
         <Text {...propsTitle} ta="center" td="underline" fw={600} mt=".2in">
@@ -81,7 +82,7 @@ export function TemplateAgricultureIncome() {
             )}
           </div>
         </SimpleGrid>
-        <PageGap position="bottom" />
+        <PageGap position="bottom" defaults={LETTER_PAGE_GAPS} />
       </Paper>
     </>
   );

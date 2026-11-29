@@ -3,6 +3,7 @@ import { Group, Paper, Space, Text } from "@peppermint/ui";
 import classes from "./affidavitFinancial.module.css";
 import { configPageProps } from "../../templateprops";
 import { PageGap } from "@/components/templates/PageGap";
+import { LETTER_PAGE_GAPS } from "@/modules/documents/utils/pageLayout";
 import { wodaTextProps } from "../wodaProps";
 import { WodaReferenceHeader } from "../WodaReferenceHeader";
 import { FormHandler } from "@/components/framework/FormHandler";
@@ -17,7 +18,7 @@ export function TemplateAffidavitFinancial() {
 
   return (
     <Paper p=".6in" className={classes.root} {...configPageProps}>
-      <PageGap position="top" />
+      <PageGap position="top" defaults={LETTER_PAGE_GAPS} />
       <WodaReferenceHeader values={v} />
 
       {/* Title */}
@@ -118,7 +119,7 @@ export function TemplateAffidavitFinancial() {
         </Text>
         <Text {...tp}>Ward Chairman</Text>
       </div>
-      <PageGap position="bottom" />
+      <PageGap position="bottom" defaults={LETTER_PAGE_GAPS} />
     </Paper>
   );
 }

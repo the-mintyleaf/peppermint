@@ -41,6 +41,12 @@ const showGapGuides = () =>
   globalThis.document?.body.setAttribute(PAGE_GAP_ACTIVE_ATTR, "");
 const hideGapGuides = () =>
   globalThis.document?.body.removeAttribute(PAGE_GAP_ACTIVE_ATTR);
+/** Slider released: keep the guides while a gap number box still has focus. */
+const hideGapGuidesUnlessTyping = () => {
+  if (globalThis.document?.activeElement?.closest("[data-page-gap-input]"))
+    return;
+  hideGapGuides();
+};
 
 /**
  * The page-layout part of a document's Customizations panel: the header and
@@ -152,7 +158,7 @@ function PageGapInput({ label, value, disabled, onChange }: PageGapInputProps) {
             showGapGuides();
             commit(inches);
           }}
-          onChangeEnd={hideGapGuides}
+          onChangeEnd={hideGapGuidesUnlessTyping}
           min={0}
           max={PAGE_GAP_MAX_INCHES}
           step={PAGE_GAP_STEP_INCHES}
@@ -169,7 +175,12 @@ function PageGapInput({ label, value, disabled, onChange }: PageGapInputProps) {
             if (typeof next === "number") commit(next);
           }}
           onFocus={showGapGuides}
-          onBlur={hideGapGuides}
+          onBlur={() => {
+            hideGapGuides();
+            // A cleared or half-typed box shows the gap that prints again.
+            setDraft(value);
+          }}
+          data-page-gap-input=""
           min={0}
           max={PAGE_GAP_MAX_INCHES}
           step={PAGE_GAP_STEP_INCHES}
