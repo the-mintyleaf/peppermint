@@ -43,6 +43,12 @@ export interface AppMutationOptions<TData, TVariables> {
   invalidateKeys?: QueryKey[];
   /** Override the configured error-message resolver for this mutation. */
   getErrorMessage?: (error: unknown) => string;
+  /**
+   * Return `false` to skip the red toast for an error the caller recovers from
+   * itself (e.g. a 409 duplicate it resolves by selecting the existing record).
+   * `onError` still runs. Defaults to toasting every error.
+   */
+  shouldNotifyError?: (error: unknown) => boolean;
   onSuccess?: (data: TData, variables: TVariables) => void;
   onError?: (error: unknown, variables: TVariables) => void;
 }
@@ -73,11 +79,13 @@ export function useAppMutation<TData = unknown, TVariables = void>(
       options.onSuccess?.(data, variables);
     },
     onError: (error, variables) => {
-      notifications.show({
-        color: "red",
-        title: options.errorTitle ?? "Something went wrong",
-        message: resolveError(error),
-      });
+      if (options.shouldNotifyError?.(error) !== false) {
+        notifications.show({
+          color: "red",
+          title: options.errorTitle ?? "Something went wrong",
+          message: resolveError(error),
+        });
+      }
       options.onError?.(error, variables);
     },
   });

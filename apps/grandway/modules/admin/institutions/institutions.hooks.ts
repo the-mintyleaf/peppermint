@@ -1,11 +1,17 @@
 "use client";
 
 import { useQuery } from "@peppermint/ui";
+import type { CreatableSelectOption } from "@peppermint/ui";
 import { useAppMutation } from "@peppermint/admin";
 import type { QueryParams } from "@peppermint/admin";
+
+import { toReferenceCode } from "@/lib/referenceCode";
+import { useCreatableReference } from "@/lib/useCreatableReference";
+import { useCurrentUser } from "@/modules/admin/authenticate/_shared/useCurrentUser";
 import {
   createCountry,
   createField,
+  createInstitution,
   createInstitutionCampus,
   fetchCountries,
   fetchFields,
@@ -37,6 +43,7 @@ import type {
   FieldCreatePayload,
   FieldUpdatePayload,
   Institution,
+  InstitutionCreatePayload,
 } from "./institutions.types";
 
 /** A generous single page for picker/reference lists (no server ordering here). */
@@ -237,5 +244,106 @@ export function useWithdrawProgram() {
     successMessage: "Program withdrawn from use.",
     errorTitle: "Couldn't withdraw program",
     invalidateKeys: [programQueryKeys.lists()],
+  });
+}
+
+// ── Inline create from a picker (Admin only) ──────────────────────────────────
+
+/** A country as a picker option keyed by id, labelled `Name (code)`. */
+export function countryIdOption(country: Country): CreatableSelectOption {
+  return {
+    value: country.id,
+    label: `${country.name} (${country.code})`,
+    matchText: country.name,
+  };
+}
+
+/** Looks a name up server-side, since the pickers hold only the first 100. */
+async function findCountries(name: string): Promise<Country[]> {
+  return (await fetchCountries({ ...OPTION_PARAMS, filters: { q: name } }))
+    .data;
+}
+
+/**
+ * The create row for a country picker: `Add "X" as a new country`, code derived
+ * from the name. Pass how the picker keys its options (`countryIdOption`, or by
+ * name for the journey form, which stores the name).
+ */
+export function useCreatableCountry(
+  toOption: (country: Country) => CreatableSelectOption = countryIdOption,
+) {
+  const { authorityType } = useCurrentUser();
+  return useCreatableReference<Country>({
+    canCreate: authorityType === "admin",
+    noun: "country",
+    create: (name) => createCountry({ code: toReferenceCode(name), name }),
+    toOption,
+    nameOf: (country) => country.name,
+    findExisting: findCountries,
+    checkFirst: true,
+    deriveCode: toReferenceCode,
+    invalidateKeys: [countryQueryKeys.lists()],
+    errorTitle: "Couldn't add country",
+  });
+}
+
+async function findFields(name: string): Promise<Field[]> {
+  return (await fetchFields({ ...OPTION_PARAMS, filters: { q: name } })).data;
+}
+
+/** The create row for the field-of-study picker. */
+export function useCreatableField(
+  toOption: (field: Field) => CreatableSelectOption,
+) {
+  const { authorityType } = useCurrentUser();
+  return useCreatableReference<Field>({
+    canCreate: authorityType === "admin",
+    noun: "field of study",
+    create: (name) => createField({ code: toReferenceCode(name), name }),
+    toOption,
+    nameOf: (field) => field.name,
+    findExisting: findFields,
+    checkFirst: true,
+    deriveCode: toReferenceCode,
+    invalidateKeys: [fieldQueryKeys.lists()],
+    errorTitle: "Couldn't add field of study",
+  });
+}
+
+/** The create row for the campus picker, scoped to the chosen institution. */
+export function useCreatableCampus(
+  institutionId: string | null,
+  toOption: (campus: Campus) => CreatableSelectOption,
+) {
+  const { authorityType } = useCurrentUser();
+  return useCreatableReference<Campus>({
+    canCreate: authorityType === "admin" && institutionId !== null,
+    noun: "campus",
+    create: (name) => {
+      if (!institutionId) {
+        return Promise.reject(new Error("Pick an institution first."));
+      }
+      return createInstitutionCampus(institutionId, { name });
+    },
+    toOption,
+    nameOf: (campus) => campus.name,
+    findExisting: async () =>
+      institutionId ? (await fetchInstitutionCampuses(institutionId)).data : [],
+    invalidateKeys: institutionId
+      ? [campusesByInstitutionKey(institutionId)]
+      : [],
+    errorTitle: "Couldn't add campus",
+  });
+}
+
+/**
+ * Creates an institution from the program form's inline panel. No success
+ * toast: the new institution being selected in the field is the confirmation.
+ */
+export function useQuickCreateInstitution() {
+  return useAppMutation<Institution, InstitutionCreatePayload>({
+    mutationFn: createInstitution,
+    errorTitle: "Couldn't add institution",
+    invalidateKeys: [institutionQueryKeys.lists()],
   });
 }

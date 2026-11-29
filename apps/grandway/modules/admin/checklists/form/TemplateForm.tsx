@@ -3,6 +3,7 @@
 import { z } from "zod";
 import {
   Button,
+  CreatableSelect,
   NumberInput,
   Select,
   Stack,
@@ -17,7 +18,11 @@ import {
 } from "@peppermint/admin";
 import type { ModalFormComponentProps } from "@peppermint/admin";
 // Concrete-file import, never the institutions barrel — cycle-safe (offers.api.ts precedent).
-import { useCountries } from "@/modules/admin/institutions/institutions.hooks";
+import {
+  useCountries,
+  useCreatableCountry,
+} from "@/modules/admin/institutions/institutions.hooks";
+import type { Country } from "@/modules/admin/institutions/institutions.types";
 import { TEMPLATE_STATUS_OPTIONS } from "../checklists.labels";
 import type { ChecklistTemplate } from "../checklists.types";
 import { toTemplateFormValues, toTemplateKey } from "./TemplateForm.utils";
@@ -83,6 +88,11 @@ export function TemplateForm({
   );
 }
 
+/** The template form keys countries by id and labels them by name alone. */
+function toCountryOption(country: Country) {
+  return { value: country.id, label: country.name };
+}
+
 function TemplateFormFields({
   isLoading,
   isEdit,
@@ -92,11 +102,10 @@ function TemplateFormFields({
 }) {
   const { form } = useFormInstance<TemplateFormValues>();
   const { data: countries, isLoading: countriesLoading } = useCountries();
+  const { creatableProps: countryCreatable } =
+    useCreatableCountry(toCountryOption);
 
-  const countryOptions = (countries ?? []).map((country) => ({
-    value: country.id,
-    label: country.name,
-  }));
+  const countryOptions = (countries ?? []).map(toCountryOption);
 
   const labelProps = form.getInputProps("label");
   const derivedKey = toTemplateKey(form.values.label);
@@ -132,18 +141,24 @@ function TemplateFormFields({
         }}
         error={labelProps.error ?? (isEdit ? undefined : form.errors.key)}
       />
-      <Select
+      <CreatableSelect
         label="Country"
         placeholder={
           countriesLoading ? "Loading countries…" : "General (no country)"
         }
-        description="Leave blank for a general list, applied only manually"
+        description={
+          countryCreatable.canCreate
+            ? "Leave blank for a general list, applied only manually. Type a new name to add a country."
+            : "Leave blank for a general list, applied only manually"
+        }
         data={countryOptions}
+        loading={countriesLoading}
+        nothingFoundMessage="No matching country"
         clearable
-        searchable
         disabled={isLoading || countriesLoading}
         {...form.getInputProps("country")}
         onChange={(value) => form.setFieldValue("country", value)}
+        {...countryCreatable}
       />
       <Switch
         label="Default template for this country"

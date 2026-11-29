@@ -11,6 +11,7 @@ import {
   Button,
   Group,
   NumberInput,
+  CreatableSelect,
   Select,
   Stack,
   Switch,
@@ -29,7 +30,11 @@ import {
   useApplicantList,
 } from "@/modules/admin/applicants/applicants.hooks";
 // Same concrete-file convention — never the `institutions` barrel.
-import { useCountries } from "@/modules/admin/institutions/institutions.hooks";
+import {
+  useCountries,
+  useCreatableCountry,
+} from "@/modules/admin/institutions/institutions.hooks";
+import type { Country } from "@/modules/admin/institutions/institutions.types";
 import type {
   ApplicantJourney,
   ApplicantJourneyDetail,
@@ -251,15 +256,22 @@ function NotesField({ isLoading }: { isLoading: boolean }) {
  * retired after the fact. Either way the option has to exist or the Select would render
  * blank and quietly rewrite the field on the next save.
  */
+/** The journey stores the country's NAME (not its id), so options are keyed by name. */
+function countryNameOption(country: Country) {
+  return { value: country.name, label: country.name };
+}
+
 function TargetCountryField({ isLoading }: { isLoading: boolean }) {
   const { form } = useFormInstance<JourneyFormValues>();
   const { data: countries = [], isLoading: countriesLoading } = useCountries();
+  const { creatableProps: countryCreatable } =
+    useCreatableCountry(countryNameOption);
   const current = form.getValues().target_country;
 
   const options = countries
     .filter((country) => country.is_usable)
     .sort((a, b) => a.display_order - b.display_order)
-    .map((country) => ({ value: country.name, label: country.name }));
+    .map(countryNameOption);
 
   const data =
     current && !options.some((o) => o.value === current)
@@ -270,18 +282,29 @@ function TargetCountryField({ isLoading }: { isLoading: boolean }) {
       : options;
 
   return (
-    <Select
+    <CreatableSelect
       label="Target country"
       placeholder={countriesLoading ? "Loading countries…" : "Not decided yet"}
+      description={
+        countryCreatable.canCreate
+          ? "Type a new name to add a country you don't see."
+          : undefined
+      }
       data={data}
-      searchable
+      loading={countriesLoading}
+      nothingFoundMessage={
+        countryCreatable.canCreate
+          ? "No matching country"
+          : "No matching country. Ask an admin to add it."
+      }
       clearable
       disabled={isLoading}
       {...form.getInputProps("target_country")}
-      // Mantine's clearable Select emits `null`, but the field is a plain
-      // `string` (`""` means unset) — normalize so a cleared value round-trips
-      // instead of tripping `z.string()`.
+      // The clearable select emits `null`, but the field is a plain `string`
+      // (`""` means unset) — normalize so a cleared value round-trips instead
+      // of tripping `z.string()`.
       onChange={(value) => form.setFieldValue("target_country", value ?? "")}
+      {...countryCreatable}
     />
   );
 }
