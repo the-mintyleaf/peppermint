@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Stack, Switch, Text, TextInput } from "@peppermint/ui";
+import { Alert, Divider, Stack, Switch, Text, TextInput } from "@peppermint/ui";
 import { getApiErrorMessage } from "@/lib/authErrorMessages";
+import { PageLayoutControls } from "../../components/PageLayoutControls";
 import { useDocumentEditor } from "../../context";
 import type {
   DocumentConfigBarProps,
   WodaContent,
 } from "../../documents.types";
+import { LETTERHEAD_PAGE_GAPS } from "../../utils/pageLayout";
 import {
   WODA_REFERENCE_LINES,
   isReferenceLineShown,
@@ -181,6 +183,14 @@ export function WodaConfigBar({
           onChange={handleChange}
         />
       ))}
+      <Divider />
+      <PageLayoutControls
+        document={doc}
+        onUpdate={onUpdate}
+        onPersist={onPersist}
+        disabled={disabled}
+        defaults={LETTERHEAD_PAGE_GAPS}
+      />
     </Stack>
   );
 }

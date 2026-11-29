@@ -1,10 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, List, Stack, Select, DateInput, Text } from "@peppermint/ui";
+import {
+  Alert,
+  DateInput,
+  Divider,
+  List,
+  Select,
+  Stack,
+  Text,
+} from "@peppermint/ui";
 import { getApiErrorMessage } from "@/lib/authErrorMessages";
 import { useDraftSignatoryCount } from "./useDraftSignatoryCount";
+import { PageLayoutControls } from "../../components/PageLayoutControls";
 import { useDocumentEditor } from "../../context";
+import { FULL_PAGE_GAPS } from "../../utils/pageLayout";
 import { certificateSignatureOptions } from "./certificateSignatureOptions";
 import {
   normalizeCertificateContent,
@@ -200,6 +210,14 @@ export function CertificateConfigBar({
         onChange={(v) => handleChange({ study_type: v === "1" ? 1 : 0 })}
         disabled={disabled}
         styles={inputStyles}
+      />
+      <Divider />
+      <PageLayoutControls
+        document={doc}
+        onUpdate={onUpdate}
+        onPersist={onPersist}
+        disabled={disabled}
+        defaults={FULL_PAGE_GAPS}
       />
     </Stack>
   );

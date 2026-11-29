@@ -6,6 +6,7 @@ import {
   Group,
   Text,
   ColorSwatch,
+  Divider,
   SegmentedControl,
 } from "@peppermint/ui";
 import { Check as CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
@@ -18,7 +19,9 @@ import {
   type EuropassBrightness,
   type EuropassFontFamily,
 } from "@/components/templates/student-cv-europass/appearance";
+import { PageLayoutControls } from "../../components/PageLayoutControls";
 import type { DocumentConfigBarProps, CvContent } from "../../documents.types";
+import { FULL_PAGE_GAPS } from "../../utils/pageLayout";
 
 const PERSIST_DEBOUNCE_MS = 400;
 
@@ -202,6 +205,14 @@ export function CvEuropassConfigBar({
           ]}
         />
       </Stack>
+      <Divider />
+      <PageLayoutControls
+        document={doc}
+        onUpdate={onUpdate}
+        onPersist={onPersist}
+        disabled={disabled}
+        defaults={FULL_PAGE_GAPS}
+      />
     </Stack>
   );
 }

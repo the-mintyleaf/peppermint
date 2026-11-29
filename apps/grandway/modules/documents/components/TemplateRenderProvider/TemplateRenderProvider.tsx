@@ -2,11 +2,11 @@
 
 import type { ReactNode } from "react";
 import { FormHandler, type TemplateFormValues } from "./formHandler";
-import { ContextEditor, type EditorState } from "./editor.context";
+import { ContextEditor, type EditorHeaderProps } from "./editor.context";
 
 export interface TemplateContentShape extends Record<string, unknown> {
   details?: Record<string, unknown>;
-  headerProps?: EditorState["headerProps"];
+  headerProps?: Partial<EditorHeaderProps>;
 }
 
 function splitContent(content: TemplateContentShape) {
