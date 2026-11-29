@@ -2,7 +2,8 @@
 
 import { createSchemaForm } from "../../components/WodaForm";
 import type { WodaFormSchema } from "../../utils/wodaFormSchema";
-import { HONORIFICS, RELATIONS } from "../../utils/wodaCommonSections";
+import { LIVING_HONORIFICS, PERSON_HONORIFICS } from "../../utils/honorifics";
+import { RELATIONS } from "../../utils/wodaCommonSections";
 
 const COURSE_LEVELS = ["Bachelor", "Master", "PhD", "Diploma", "PCL"];
 
@@ -26,7 +27,7 @@ const schema: WodaFormSchema = {
           name: "sponsor_honorific",
           label: "Honorific",
           control: "combobox",
-          options: HONORIFICS,
+          options: PERSON_HONORIFICS,
           defaultValue: "Mr.",
           half: true,
         },
@@ -60,7 +61,7 @@ const schema: WodaFormSchema = {
           name: "father_honorific",
           label: "Father honorific",
           control: "combobox",
-          options: HONORIFICS,
+          options: PERSON_HONORIFICS,
           defaultValue: "Mr.",
           half: true,
         },
@@ -74,7 +75,7 @@ const schema: WodaFormSchema = {
           name: "mother_honorific",
           label: "Mother honorific",
           control: "combobox",
-          options: HONORIFICS,
+          options: PERSON_HONORIFICS,
           defaultValue: "Mrs.",
           half: true,
         },
@@ -105,8 +106,8 @@ const schema: WodaFormSchema = {
           name: "student_honorific",
           label: "Honorific",
           control: "combobox",
-          options: HONORIFICS,
-          defaultValue: "Miss",
+          options: LIVING_HONORIFICS,
+          defaultValue: "Ms.",
           half: true,
         },
         {

@@ -7,10 +7,9 @@
  * (no snake_case duplicates), controls fit the data, and saved content prefills on edit.
  */
 
+import { LIVING_HONORIFICS, PERSON_HONORIFICS } from "./honorifics";
 import type { WodaField, WodaFormSchema } from "./wodaFormSchema";
 
-/** Personal honorifics (students, parents). */
-const HONORIFICS = ["Mr.", "Mrs.", "Ms.", "Miss"];
 /** Academic honorifics for a recommender. */
 const ACADEMIC_HONORIFICS = [
   "Dr.",
@@ -74,7 +73,7 @@ const LOR_FIELDS: LetterField[] = [
     name: "student_honorific",
     label: "Honorific",
     control: "combobox",
-    options: HONORIFICS,
+    options: LIVING_HONORIFICS,
     defaultValue: "Mr.",
     placeholder: "Mr.",
     half: true,
@@ -122,7 +121,7 @@ const LOR_FIELDS: LetterField[] = [
     name: "father_honorific",
     label: "Father honorific",
     control: "combobox",
-    options: HONORIFICS,
+    options: PERSON_HONORIFICS,
     placeholder: "Mr.",
     half: true,
   },
@@ -395,7 +394,7 @@ const MOI_FIELDS: LetterField[] = [
     name: "student_honorific",
     label: "Honorific",
     control: "combobox",
-    options: HONORIFICS,
+    options: LIVING_HONORIFICS,
     defaultValue: "Mr.",
     placeholder: "Mr.",
     half: true,
@@ -434,7 +433,7 @@ const MOI_FIELDS: LetterField[] = [
     name: "father_honorific",
     label: "Father honorific",
     control: "combobox",
-    options: HONORIFICS,
+    options: PERSON_HONORIFICS,
     placeholder: "Mr.",
     half: true,
   },
