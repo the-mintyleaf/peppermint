@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CloseButton,
   Combobox,
@@ -17,6 +17,8 @@ import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import type {
   CreatableSelectOption,
   CreatableSelectProps,
+  CreateOptionRowProps,
+  RightSectionProps,
 } from "./CreatableSelect.types";
 
 /** The create row's value. Never reaches `onChange`, so it can't leak into a form. */
@@ -47,7 +49,7 @@ const matchTextOf = (option: CreatableSelectOption) =>
  */
 export function CreatableSelect({
   data,
-  value = null,
+  value: rawValue = null,
   onChange,
   label,
   description,
@@ -71,22 +73,29 @@ export function CreatableSelect({
   nothingFoundMessage = "Nothing found",
   messages,
 }: CreatableSelectProps) {
+  // `""` and `null` both mean "nothing selected" (forms use either).
+  const value = rawValue || null;
   const combobox = useCombobox({
     onDropdownClose: () => combobox.resetSelectedOption(),
   });
-  // A just-created option, held until `data` (refetched by the app) has it, so
-  // the selected label never blanks in between.
+  const inputRef = useRef<HTMLInputElement>(null);
+  // A just-created option, held while it is the selected value and `data` (the
+  // app refetching) doesn't have it yet, so its label never blanks. Dropped as
+  // soon as the value moves on, so it can't linger in a list whose scope changed.
   const [created, setCreated] = useState<CreatableSelectOption | null>(null);
   const options = useMemo(
     () =>
-      created && !data.some((o) => o.value === created.value)
+      created &&
+      created.value === value &&
+      !data.some((o) => o.value === created.value)
         ? [...data, created]
         : data,
-    [data, created],
+    [data, created, value],
   );
   const selected = options.find((o) => o.value === value) ?? null;
+  const selectedLabel = selected?.label ?? "";
 
-  const [search, setSearch] = useState(selected?.label ?? "");
+  const [search, setSearch] = useState(selectedLabel);
   const [isSearching, setIsSearching] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -95,7 +104,6 @@ export function CreatableSelect({
   // Keep the input showing the selected label: always when the value changes
   // (picked, created, set or reset from outside), and when its label changes
   // (options arriving after the value) unless the user is typing.
-  const selectedLabel = selected?.label ?? "";
   const [shownValue, setShownValue] = useState(value);
   const [shownLabel, setShownLabel] = useState(selectedLabel);
   if (shownValue !== value) {
@@ -103,6 +111,8 @@ export function CreatableSelect({
     setShownLabel(selectedLabel);
     setSearch(selectedLabel);
     setIsSearching(false);
+    setCreateError(null);
+    if (created && created.value !== value) setCreated(null);
   } else if (!isSearching && shownLabel !== selectedLabel) {
     setShownLabel(selectedLabel);
     setSearch(selectedLabel);
@@ -113,26 +123,24 @@ export function CreatableSelect({
   const filtered = isSearching
     ? options.filter((o) => normalize(matchTextOf(o)).includes(normalizedQuery))
     : options;
-  const exactMatch = options.some(
-    (o) => normalize(matchTextOf(o)) === normalizedQuery,
-  );
   const showCreate =
     canCreate &&
     Boolean(onCreate) &&
     isSearching &&
     query !== "" &&
-    !exactMatch &&
+    !options.some((o) => normalize(matchTextOf(o)) === normalizedQuery) &&
     (isCreatable?.(query) ?? true);
 
   // Highlight the first row as the user types, so Enter picks the best match,
-  // or creates when the create row is all there is.
-  // Keyed on the text only: the store object is new every render, and re-running
-  // on it would undo arrow-key navigation.
+  // or creates when the create row is all there is. Keyed on the text only: the
+  // store object is new every render, and re-running on it would undo
+  // arrow-key navigation.
   useEffect(() => {
     if (isSearching) combobox.selectFirstOption();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, isSearching]);
 
+  /** Show the selected label again and stop filtering. */
   const stopSearching = () => {
     setIsSearching(false);
     setSearch(selectedLabel);
@@ -148,20 +156,27 @@ export function CreatableSelect({
       if (option) {
         setCreated(option);
         onChange(option.value, option);
+        // Also when the value doesn't change (the existing one was selected already).
         setIsSearching(false);
         setSearch(option.label);
         setAnnouncement(
           messages?.created?.(option.label) ?? `${option.label} selected`,
         );
+      } else {
+        // The caller took it from here (or it was cancelled).
+        stopSearching();
       }
       combobox.closeDropdown();
     } catch (failure) {
-      // Keep the typed text so the user can retry or pick something else.
       if (failure instanceof CreateOptionError) {
         setCreateError(failure.message);
         setAnnouncement(failure.message);
       } else {
         setAnnouncement(`${query} was not added`);
+      }
+      // Keep the typed text to retry, unless the user has already left the field.
+      if (globalThis.document?.activeElement !== inputRef.current) {
+        stopSearching();
       }
     } finally {
       setIsCreating(false);
@@ -182,33 +197,23 @@ export function CreatableSelect({
     combobox.closeDropdown();
   };
 
-  const rightSection =
-    loading || isCreating ? (
-      <Loader size="xs" />
-    ) : clearable && value && !disabled ? (
-      <CloseButton
-        size="sm"
-        aria-label="Clear selection"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => {
-          onChange(null);
-          setSearch("");
-        }}
-      />
-    ) : (
-      <Combobox.Chevron />
-    );
+  const handleClear = () => {
+    onChange(null);
+    setSearch("");
+    setCreateError(null);
+  };
 
   return (
     <>
       <Combobox
-        store={combobox}
-        onOptionSubmit={handleOptionSubmit}
         withinPortal
         {...comboboxProps}
+        store={combobox}
+        onOptionSubmit={handleOptionSubmit}
       >
         <Combobox.Target>
           <InputBase
+            ref={inputRef}
             label={label}
             description={description}
             placeholder={placeholder}
@@ -218,7 +223,13 @@ export function CreatableSelect({
             readOnly={isCreating}
             aria-busy={isCreating || undefined}
             value={search}
-            rightSection={rightSection}
+            rightSection={
+              <RightSection
+                busy={Boolean(loading) || isCreating}
+                clearable={Boolean(clearable && value && !disabled)}
+                onClear={handleClear}
+              />
+            }
             rightSectionPointerEvents={
               clearable && value && !loading && !isCreating ? "all" : "none"
             }
@@ -236,7 +247,10 @@ export function CreatableSelect({
             }}
             onBlur={(event) => {
               combobox.closeDropdown();
-              if (!isCreating) stopSearching();
+              if (!isCreating) {
+                stopSearching();
+                setCreateError(null);
+              }
               onBlur?.(event);
             }}
           />
@@ -259,28 +273,12 @@ export function CreatableSelect({
               ) : null}
             </ScrollArea.Autosize>
             {showCreate ? (
-              <Combobox.Option
-                value={CREATE_OPTION_VALUE}
+              <CreateOptionRow
+                label={createLabel(query)}
+                hint={createHint?.(query)}
+                divided={filtered.length > 0}
                 disabled={isCreating}
-                style={{
-                  borderTop:
-                    filtered.length > 0
-                      ? "1px solid var(--mantine-color-default-border)"
-                      : undefined,
-                }}
-              >
-                <Group gap="xs" wrap="nowrap" align="flex-start">
-                  <PlusIcon size={16} aria-hidden style={{ marginTop: 2 }} />
-                  <Stack gap={0}>
-                    <Text size="sm">{createLabel(query)}</Text>
-                    {createHint ? (
-                      <Text size="xs" c="dimmed">
-                        {createHint(query)}
-                      </Text>
-                    ) : null}
-                  </Stack>
-                </Group>
-              </Combobox.Option>
+              />
             ) : null}
           </Combobox.Options>
           {footer ? (
@@ -294,5 +292,51 @@ export function CreatableSelect({
       </Combobox>
       <VisuallyHidden aria-live="polite">{announcement}</VisuallyHidden>
     </>
+  );
+}
+
+/** Loader while busy, a clear button when there is a value to clear, else the chevron. */
+function RightSection({ busy, clearable, onClear }: RightSectionProps) {
+  if (busy) return <Loader size="xs" />;
+  if (!clearable) return <Combobox.Chevron />;
+  return (
+    <CloseButton
+      size="sm"
+      aria-label="Clear selection"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClear}
+    />
+  );
+}
+
+/** The pinned last row that creates the typed text. A real option, so arrow keys reach it. */
+function CreateOptionRow({
+  label,
+  hint,
+  divided,
+  disabled,
+}: CreateOptionRowProps) {
+  return (
+    <Combobox.Option
+      value={CREATE_OPTION_VALUE}
+      disabled={disabled}
+      style={{
+        borderTop: divided
+          ? "1px solid var(--mantine-color-default-border)"
+          : undefined,
+      }}
+    >
+      <Group gap="xs" wrap="nowrap" align="flex-start">
+        <PlusIcon size={16} aria-hidden style={{ marginTop: 2 }} />
+        <Stack gap={0}>
+          <Text size="sm">{label}</Text>
+          {hint ? (
+            <Text size="xs" c="dimmed">
+              {hint}
+            </Text>
+          ) : null}
+        </Stack>
+      </Group>
+    </Combobox.Option>
   );
 }

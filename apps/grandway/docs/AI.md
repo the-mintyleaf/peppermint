@@ -78,7 +78,10 @@ hook per resource beside that resource's other hooks):
   `AUTH_CLIPBOARD_CATEGORY_NAME_TAKEN`, via `isDuplicate`) the hook looks the name up
   and selects it, with no red toast. Countries and fields are looked up first with
   `?q=`, because the pickers hold only the first 100. Found nowhere (retired, or the
-  code is taken under another name) → an error under the field.
+  code is taken under another name), or found but not selectable in that picker
+  (`isSelectable`: the journey form takes usable countries only, the program form
+  active fields only) → an error under the field. The lookups run inside the
+  mutation, so a failed lookup toasts like any other refusal.
 - **Not creatable inline, by design:** applicant, journey and program pickers, and the
   checklist template picker. They get a `ManageLink` in their description, gated on
   the capability for that page. Signatories aren't creatable inline either: a new one

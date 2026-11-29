@@ -266,8 +266,10 @@ function countryNameOption(country: Country) {
 function TargetCountryField({ isLoading }: { isLoading: boolean }) {
   const { form } = useFormInstance<JourneyFormValues>();
   const { data: countries = [], isLoading: countriesLoading } = useCountries();
-  const { creatableProps: countryCreatable } =
-    useCreatableCountry(countryNameOption);
+  const { creatableProps: countryCreatable } = useCreatableCountry(
+    countryNameOption,
+    { usableOnly: true },
+  );
   const current = form.getValues().target_country;
 
   const options = countries

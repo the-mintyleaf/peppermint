@@ -65,7 +65,8 @@ const create = useAppMutation({
   mutationFn: createCountry,
   errorTitle: "Couldn't add country",
   invalidateKeys: [countryKeys.lists()],
-  shouldNotifyError: (error) => getHttpStatus(error) !== 409,
+  shouldNotifyError: (error) =>
+    (error as { response?: { status?: number } })?.response?.status !== 409,
 });
 ```
 

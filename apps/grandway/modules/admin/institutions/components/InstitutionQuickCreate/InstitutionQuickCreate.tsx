@@ -67,11 +67,12 @@ export function InstitutionQuickCreate({
     }
   };
 
-  // Enter adds the institution here instead of submitting the program form.
+  // Enter in one of the panel's inputs adds the institution instead of
+  // submitting the program form. Buttons keep their own Enter (Cancel cancels),
+  // and a picker that handled Enter itself (picking an option) is left alone.
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Enter" || event.defaultPrevented) return;
-    const target = event.target as HTMLElement;
-    if (target.tagName === "TEXTAREA") return;
+    if ((event.target as HTMLElement).tagName !== "INPUT") return;
     event.preventDefault();
     void handleAdd();
   };

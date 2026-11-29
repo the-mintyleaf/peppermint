@@ -40,9 +40,16 @@ category), so a missing option can be added without leaving the form.
   because disabling would drop focus. An `aria-live="polite"` region announces "Adding …"
   and then the result.
 - **The displayed text follows the value.** A value change from outside (picked,
-  created, reset) always rewrites the input. A label change (options arriving after the
-  value) does so only while the user isn't typing. A just-created option is held locally
-  until `data` contains it, so the label never blanks while the app refetches.
+  created, reset) always rewrites the input and clears an inline create error. A label
+  change (options arriving after the value) does so only while the user isn't typing.
+  `""` and `null` both mean nothing selected. When `onCreate` resolves `null`, or fails
+  after the user has left the field, the input goes back to the selected label.
+- **A just-created option is held only while it is the value.** Until `data` (refetched by
+  the app) contains it, it's appended so the label never blanks. As soon as the value
+  moves on, it's dropped, so it can't linger in a list whose scope changed (a campus of
+  the previous institution).
+- **`comboboxProps` can't replace the store.** It's typed without `store` /
+  `onOptionSubmit` / `children` and spread before them.
 - **Footer.** `footer` renders in `Combobox.Footer`, which prevents mouse-down there from
   blurring the input; otherwise the dropdown would close before a link in it is clicked.
 

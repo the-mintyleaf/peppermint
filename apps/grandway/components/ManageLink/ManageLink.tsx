@@ -1,7 +1,5 @@
-"use client";
-
-import { Anchor } from "@peppermint/ui";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
+import { Anchor } from "@peppermint/ui";
 
 import type { ManageLinkProps } from "./ManageLink.types";
 

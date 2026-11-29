@@ -33,7 +33,8 @@ export interface CreatableSelectProps {
   clearable?: boolean;
   /** Shows a loader in the right section (the options are loading). */
   loading?: boolean;
-  comboboxProps?: ComboboxProps;
+  /** Passed to the underlying `Combobox` (e.g. `zIndex`). Its store and option handler stay the component's own. */
+  comboboxProps?: Omit<ComboboxProps, "store" | "onOptionSubmit" | "children">;
   onFocus?: FocusEventHandler<HTMLInputElement>;
   onBlur?: FocusEventHandler<HTMLInputElement>;
   /** Called with the typed text, e.g. to search the server. */
@@ -62,4 +63,20 @@ export interface CreatableSelectProps {
   /** Shown when nothing matches and no create row is offered. */
   nothingFoundMessage?: ReactNode;
   messages?: CreatableSelectMessages;
+}
+
+/** Internal: the create row. */
+export interface CreateOptionRowProps {
+  label: ReactNode;
+  hint?: ReactNode;
+  /** Draw a rule above it (there are options above). */
+  divided: boolean;
+  disabled: boolean;
+}
+
+/** Internal: the input's right section. */
+export interface RightSectionProps {
+  busy: boolean;
+  clearable: boolean;
+  onClear: () => void;
 }

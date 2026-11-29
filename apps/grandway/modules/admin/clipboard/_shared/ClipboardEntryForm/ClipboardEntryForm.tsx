@@ -220,8 +220,9 @@ function EntryFooter({
  * Save-or-edit one snippet. `FormWrapper` only (the drawer owns the chrome).
  *
  * Control choices: **Name** and **Text** are the only required fields — text is a
- * multiline `Textarea` because addresses have line breaks. **Category** is a `Select`
- * shown only once a category exists. **Document field** is hidden behind a disclosure
+ * multiline `Textarea` because addresses have line breaks. **Category** is a
+ * `CreatableSelect`, always shown: typing a new name creates it (the first one too).
+ * **Document field** is hidden behind a disclosure
  * and shown by human name ("Father's name"), never as the raw dotted key; it opens by
  * itself when the snippet already has one.
  *

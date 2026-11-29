@@ -54,10 +54,8 @@ export function ProgramCoreFields({
   const selectedInstitution = form.values.institution || null;
   const { data: campuses = [] } = useInstitutionCampuses(selectedInstitution);
   const { creatableProps: fieldCreatable } = useCreatableField(toFieldOption);
-  const { creatableProps: campusCreatable } = useCreatableCampus(
-    selectedInstitution,
-    toCampusOption,
-  );
+  const { creatableProps: campusCreatable, isCreating: isCreatingCampus } =
+    useCreatableCampus(selectedInstitution, toCampusOption);
   // The name typed into the institution picker while its create panel is open.
   const [newInstitutionName, setNewInstitutionName] = useState<string | null>(
     null,
@@ -93,7 +91,14 @@ export function ProgramCoreFields({
         data={institutionOptions}
         loading={institutionsLoading}
         required
-        disabled={disabled || institutionLocked || newInstitutionName !== null}
+        // Locked while a campus is being added to the current institution, so the
+        // new campus can't land on a different one.
+        disabled={
+          disabled ||
+          institutionLocked ||
+          newInstitutionName !== null ||
+          isCreatingCampus
+        }
         description={
           institutionLocked
             ? "Can't be changed after creation."

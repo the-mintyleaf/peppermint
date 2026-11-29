@@ -271,6 +271,8 @@ async function findCountries(name: string): Promise<Country[]> {
  */
 export function useCreatableCountry(
   toOption: (country: Country) => CreatableSelectOption = countryIdOption,
+  /** The picker lists usable countries only, so an unusable match can't be picked. */
+  opts: { usableOnly?: boolean } = {},
 ) {
   const { authorityType } = useCurrentUser();
   return useCreatableReference<Country>({
@@ -281,6 +283,7 @@ export function useCreatableCountry(
     nameOf: (country) => country.name,
     findExisting: findCountries,
     checkFirst: true,
+    isSelectable: opts.usableOnly ? (country) => country.is_usable : undefined,
     deriveCode: toReferenceCode,
     invalidateKeys: [countryQueryKeys.lists()],
     errorTitle: "Couldn't add country",
@@ -304,6 +307,8 @@ export function useCreatableField(
     nameOf: (field) => field.name,
     findExisting: findFields,
     checkFirst: true,
+    // The program form lists active fields only.
+    isSelectable: (field) => field.is_active,
     deriveCode: toReferenceCode,
     invalidateKeys: [fieldQueryKeys.lists()],
     errorTitle: "Couldn't add field of study",
