@@ -22,9 +22,10 @@ import type { ApplicantJourney } from "../../applicantJourneys.types";
 import type { JourneyFormProps, JourneyFormValues } from "../../form";
 import { getJourneysColumns } from "./journeys.columns";
 import { useCountryTabs } from "./JourneyWorklist.hooks";
+import { journeyWorkspaceHref } from "@/lib/applicantLinks";
 
 /**
- * `applicant` deep-links (`?applicant=<id>`) so `ApplicantJourneysPanel`'s
+ * `applicant` deep-links (`?applicant=<id>`) so the workspace `JourneysTab`'s
  * "View in worklist" link can send someone here pre-filtered to one person,
  * without being a column the user picks from this table — same
  * `forceFilters`-from-`useSearchParams` convention
@@ -89,7 +90,7 @@ function JourneyWorklistContent() {
 
   const columns = getJourneysColumns({
     onViewDetails: (journey) =>
-      router.push(`/admin/applicant-journeys/${journey.id}`),
+      router.push(journeyWorkspaceHref(journey.applicant.id, journey.id)),
   });
 
   return (

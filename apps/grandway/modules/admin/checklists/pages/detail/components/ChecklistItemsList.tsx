@@ -254,6 +254,7 @@ export function ChecklistItemsList({
         <ItemStatusModal
           checklistId={checklist.id}
           applicantId={checklist.applicant.id}
+          journeyId={checklist.journey}
           item={statusFor.item}
           initialStatus={statusFor.initialStatus}
           opened

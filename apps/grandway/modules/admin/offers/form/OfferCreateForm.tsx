@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { z } from "zod";
 import { Button, Stack, Text, Textarea, TextInput } from "@peppermint/ui";
 import {
@@ -7,15 +8,17 @@ import {
   useFormControls,
   useFormInstance,
 } from "@peppermint/admin";
-import type { ModalFormComponentProps } from "@peppermint/admin";
 import { FormSection } from "@/components/FormSection";
-import type { OfferCreatePayload, OfferDetail } from "../offers.types";
+import type { OfferCreatePayload } from "../offers.types";
 import { ConditionsRepeater } from "./components/ConditionsRepeater";
 import { JourneyPickerField } from "./components/JourneyPickerField";
 import { MoneyFields } from "./components/MoneyFields";
 import { OfferBasicsFields } from "./components/OfferBasicsFields";
 import { ReferenceFields } from "./components/ReferenceFields";
-import type { OfferCreateValues } from "./OfferCreateForm.types";
+import type {
+  OfferCreateFormProps,
+  OfferCreateValues,
+} from "./OfferCreateForm.types";
 
 const INITIAL: OfferCreateValues = {
   journey: "",
@@ -188,26 +191,56 @@ export function toOfferCreatePayload(v: OfferCreateValues): OfferCreatePayload {
  * record generic (no `initialValues` on create) so it stays interchangeable
  * with the shell's `Offer` row type. Emits raw values; the worklist maps them
  * via `toOfferCreatePayload` on `onCreateApi`.
+ *
+ * `lockedJourneyId` is for hosts that already know the journey (the
+ * applicant workspace's Record offer panel): the journey is prefilled and the
+ * picker is never shown, so the form never asks a question it can answer.
+ * `onDirtyChange` lets such a host guard its own close control; it also turns
+ * on FormWrapper's dirty tracking, which the shell's modal doesn't use.
  */
 export function OfferCreateForm({
   onSubmit,
   isLoading,
-}: ModalFormComponentProps<OfferDetail, OfferCreateValues>) {
+  lockedJourneyId,
+  onDirtyChange,
+}: OfferCreateFormProps) {
+  const initial: OfferCreateValues = lockedJourneyId
+    ? { ...INITIAL, journey: lockedJourneyId }
+    : INITIAL;
+
   return (
     <FormWrapper<OfferCreateValues>
-      initial={INITIAL}
+      initial={initial}
       validation={[createSchema]}
+      hasDirtCheck={onDirtyChange !== undefined}
       finalSubmitFn={async (values) => {
         onSubmit(values);
         return { ok: true };
       }}
     >
       <Stack gap="md" p="md">
-        <JourneyPickerField isLoading={isLoading} />
-        <OfferFormBody isLoading={isLoading} />
+        {lockedJourneyId ? null : <JourneyPickerField isLoading={isLoading} />}
+        {onDirtyChange ? <DirtyReporter onDirtyChange={onDirtyChange} /> : null}
+        <OfferFormBody
+          isLoading={isLoading}
+          journeyLocked={Boolean(lockedJourneyId)}
+        />
       </Stack>
     </FormWrapper>
   );
+}
+
+/** Mirrors FormWrapper's dirty flag out to a host that owns the close control. */
+function DirtyReporter({
+  onDirtyChange,
+}: {
+  onDirtyChange: (dirty: boolean) => void;
+}) {
+  const { isDirty } = useFormControls();
+  useEffect(() => {
+    onDirtyChange(isDirty);
+  }, [isDirty, onDirtyChange]);
+  return null;
 }
 
 /**
@@ -215,7 +248,13 @@ export function OfferCreateForm({
  * form reveals itself one decision at a time — nothing else is answerable before
  * the offer's journey is known.
  */
-function OfferFormBody({ isLoading }: { isLoading: boolean }) {
+function OfferFormBody({
+  isLoading,
+  journeyLocked,
+}: {
+  isLoading: boolean;
+  journeyLocked: boolean;
+}) {
   const { form } = useFormInstance<OfferCreateValues>();
   if (!form.values.journey) return null;
   return (
@@ -228,7 +267,7 @@ function OfferFormBody({ isLoading }: { isLoading: boolean }) {
       <MoneyFields isLoading={isLoading} />
       <NotesField isLoading={isLoading} />
       <ConditionsRepeater isLoading={isLoading} />
-      <SubmitButton isLoading={isLoading} />
+      <SubmitButton isLoading={isLoading} journeyLocked={journeyLocked} />
     </>
   );
 }
@@ -260,13 +299,20 @@ function NotesField({ isLoading }: { isLoading: boolean }) {
   );
 }
 
-function SubmitButton({ isLoading }: { isLoading: boolean }) {
+function SubmitButton({
+  isLoading,
+  journeyLocked,
+}: {
+  isLoading: boolean;
+  journeyLocked: boolean;
+}) {
   const { handleSubmit, isLoading: submitting } = useFormControls();
   return (
     <>
       <Text size="xs" c="dimmed">
-        The offer is created as a draft. Issue it and record the decision from
-        the offer&apos;s page.
+        {journeyLocked
+          ? "The offer is created as a draft and opens in this journey's offers, ready to issue."
+          : "The offer is created as a draft. Issue it and record the decision from the offer's page."}
       </Text>
       <Button
         onClick={handleSubmit}

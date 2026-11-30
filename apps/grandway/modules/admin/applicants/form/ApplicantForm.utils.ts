@@ -15,7 +15,6 @@ import type {
   ApplicantDetail,
   FamilyRelationship,
 } from "../applicants.types";
-import { STEP_FIELDS } from "./ApplicantForm.schemas";
 import type {
   AddressSectionValues,
   ApplicantFormValues,
@@ -88,9 +87,21 @@ function findAddress(
   };
 }
 
-/** Prefill for edit; a blank form for create. */
+/**
+ * Prefill for edit; a blank form for create.
+ *
+ * Create opens with one empty primary mobile row already in place: a contact
+ * number is required, so the field the user must fill is on screen from the
+ * start rather than behind an "Add number" click. It is the starting value,
+ * so it never counts as an unsaved change.
+ */
 export function toFormValues(record?: ApplicantDetail): ApplicantFormValues {
-  if (!record) return INITIAL;
+  if (!record) {
+    return {
+      ...INITIAL,
+      contact_numbers: [{ number: "", label: "mobile", is_primary: true }],
+    };
+  }
   return {
     // Always `null`, never the existing photograph: this field stages a *new*
     // upload, and the record's current photo is read live by the field itself.
@@ -372,13 +383,20 @@ function detailsToFormErrors(
   return errors;
 }
 
-/** The first step (in form order) owning any of these error paths, or `null`. */
-function firstStepFor(paths: string[]): number | null {
+/**
+ * The steps (indexes into `stepFields`, ascending) owning any of these error
+ * paths. A path whose field belongs to no shown step — a step the create form
+ * leaves out — names none, so it can never send the user to a step that does
+ * not exist.
+ */
+export function stepsWithErrors(
+  paths: string[],
+  stepFields: string[][],
+): number[] {
   const roots = new Set(paths.map((path) => path.split(".")[0]));
-  const index = STEP_FIELDS.findIndex((fields) =>
-    fields.some((field) => roots.has(field)),
+  return stepFields.flatMap((fields, index) =>
+    fields.some((field) => roots.has(field)) ? [index] : [],
   );
-  return index >= 0 ? index : null;
 }
 
 /**
@@ -391,11 +409,15 @@ function firstStepFor(paths: string[]): number | null {
  * (`educations[1].score` → message), handled by the shared
  * `applyApiFieldErrors`; everything else is DRF-style `details`. Indexes count
  * from 0 in the list sent, which is the form's own row order.
+ *
+ * `stepFields` is the shown steps' fields (the create form shows only the
+ * first), so the step returned is always one on screen.
  */
 export function applyServerErrors(
   form: FieldErrorTarget,
   error: unknown,
   values: ApplicantFormValues,
+  stepFields: string[][],
 ): number | null {
   applyApiFieldErrors(form, error, { apiPath: "educations" });
   applyApiFieldErrors(form, error, { apiPath: "language_tests" });
@@ -413,5 +435,9 @@ export function applyServerErrors(
   if (Object.keys(nested).length > 0) {
     form.setErrors((current) => ({ ...current, ...nested }));
   }
-  return firstStepFor([...flat, ...Object.keys(nested)]);
+  const [first] = stepsWithErrors(
+    [...flat, ...Object.keys(nested)],
+    stepFields,
+  );
+  return first ?? null;
 }

@@ -44,14 +44,14 @@ without a `pages/list/` route.
 
 ## Data layer (module root)
 
-| File                         | Holds                                                                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `uploadedFiles.types.ts`     | `UploadedFile` (the one shape — list/detail/upload/replace/every action), 5 enums, write payloads, form-value types                  |
-| `uploadedFiles.labels.ts`    | Category + verification-status label/color maps                                                                                      |
-| `uploadedFiles.queryKeys.ts` | `fileQueryKeys` (`createQueryKeys`) + `filesListKey(scope, isArchived)` + `fileVersionsKey(id)`                                      |
-| `uploadedFiles.api.ts`       | `createResourceApi` for get/update/action; hand-rolled `listFiles`/`fetchFileVersions`/`uploadFile`/`replaceFile`/`downloadFileBlob` |
-| `uploadedFiles.hooks.ts`     | `useFilesList(scope)`, `useFileDetail(id)`, `useFileVersions(id)` + `useAppMutation` writes                                          |
-| `uploadedFiles.utils.ts`     | `getOwnerEntry`, size/date formatters, upload-validation constants                                                                   |
+| File                         | Holds                                                                                                                                                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `uploadedFiles.types.ts`     | `UploadedFile` (the one shape — list/detail/upload/replace/every action), 5 enums, write payloads, form-value types                                                                                                                               |
+| `uploadedFiles.labels.ts`    | Category + verification-status label/color maps                                                                                                                                                                                                   |
+| `uploadedFiles.queryKeys.ts` | `fileQueryKeys` (`createQueryKeys`) + `filesListKey(scope, isArchived)` + `fileVersionsKey(id)`                                                                                                                                                   |
+| `uploadedFiles.api.ts`       | `createResourceApi` for get/update/action; hand-rolled `listFiles`/`fetchFileVersions`/`uploadFile`/`replaceFile`/`downloadFileBlob`                                                                                                              |
+| `uploadedFiles.hooks.ts`     | `filesListQueryOptions(scope)` (one page of 100) → `useFilesList(scope)`; `useApplicantFiles(owners)` (`useQueries` fan-out, same keys: `byOwner`/`pending`/`failedOwners`); `useFileDetail(id)`, `useFileVersions(id)` + `useAppMutation` writes |
+| `uploadedFiles.utils.ts`     | `getOwnerEntry`, size/date formatters, upload-validation constants                                                                                                                                                                                |
 
 - `listFiles`/`getFile`/`update`/lifecycle actions all read/write the SAME
   `UploadedFile` shape — no list-vs-detail widening needed (unlike `clients`).

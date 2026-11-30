@@ -1,5 +1,7 @@
+import type { ModalFormComponentProps } from "@peppermint/admin";
 import type {
   ConditionType,
+  OfferDetail,
   OfferType,
   QualificationLevel,
   TuitionFeePeriod,
@@ -50,4 +52,18 @@ export interface OfferCreateValues extends Record<string, unknown> {
   deposit_notes: string;
   notes: string;
   conditions: ConditionDraft[];
+}
+
+/**
+ * The shell's form contract plus two optional extras for hosts outside
+ * `ModalTableShell` (the shell passes neither, so `/admin/offers` is unchanged).
+ */
+export interface OfferCreateFormProps extends ModalFormComponentProps<
+  OfferDetail,
+  OfferCreateValues
+> {
+  /** Prefills `journey` and hides the journey picker. */
+  lockedJourneyId?: string;
+  /** Called whenever the form's dirty state flips; enables dirty tracking. */
+  onDirtyChange?: (dirty: boolean) => void;
 }

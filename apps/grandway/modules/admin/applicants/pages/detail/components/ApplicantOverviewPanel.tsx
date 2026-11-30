@@ -165,7 +165,7 @@ export function ApplicantOverviewPanel({
                   size="sm"
                   fw={500}
                   component={Link}
-                  href="/admin/lead-management"
+                  href={`/admin/lead-management?lead=${applicant.originating_lead_id}`}
                 >
                   <Group gap={4} wrap="nowrap">
                     <ArrowsLeftRightIcon size={14} aria-hidden />

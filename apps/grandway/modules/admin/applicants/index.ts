@@ -12,7 +12,7 @@ export type { Applicant, ApplicantDetail } from "./applicants.types";
 // deliberately NOT re-exported here. Journeys, offers and the document editor
 // all show a face, and every one of them must import it from
 // `applicants/photograph` directly — this barrel pulls in `ApplicantDetail` →
-// `ApplicantJourneysPanel` → the applicant-journeys barrel, so a cross-module
+// the workspace `JourneysTab` → the applicant-journeys barrel, so a cross-module
 // consumer reaching for it through here would close exactly the import cycle
 // the Applicants ⇄ Journeys rule in `docs/AI.md` exists to prevent. The
 // sub-barrel depends only on `uploaded-files`, so it is safe from anywhere.

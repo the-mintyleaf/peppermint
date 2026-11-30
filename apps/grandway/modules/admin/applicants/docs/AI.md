@@ -34,26 +34,41 @@ MultiPageModule — `pages/{list,new,detail,edit}`.
 - `applicants.lifecycle.ts` — `useApplicantLifecycleActions(applicant)`: the Archive
   (soft delete) and Restore confirms, shared by the status switch, the row menu and
   the detail page's archived banner.
-- `form/ApplicantForm.tsx` (+ `.schemas.ts`, `.utils.ts`, `.types.ts`,
-  `education.utils.ts`) — the 5-step create/edit form.
-- `pages/detail/ApplicantDetail.tsx` — profile page.
+- `form/ApplicantForm.tsx` (+ `.schemas.ts`, `.utils.ts`, `.types.ts`, `.hooks.ts`,
+  `education.utils.ts`) — short create (step 1) / 5-step edit form.
+- `pages/detail/ApplicantDetail.tsx` — the **applicant workspace** (header + 4 tabs).
+  `ApplicantDetail.hooks.ts` = URL state + file owners; `ApplicantDetail.nextActions.ts`
+  = next-action rules.
+- `@/lib/applicantLinks.ts` (app lib, not this module) — `applicantWorkspaceHref` /
+  `journeyWorkspaceHref` + the `WorkspaceTab`/`JourneySection`/`ActivityView` types.
+  Imports nothing, so any module can link into the workspace cycle-free.
 - `photograph/` — the portrait (an `uploaded_files` row). Cross-module consumers import
   this sub-barrel, never the module `index.ts` (cycle — see app AI.md).
 
 ## Common edit targets
 
-| Task                              | File                                                                      |
-| --------------------------------- | ------------------------------------------------------------------------- |
-| Form steps / field order          | `form/ApplicantForm.schemas.ts` (`STEPS`, `STEP_FIELDS`, validation)      |
-| Payload / prefill / server errors | `form/ApplicantForm.utils.ts`                                             |
-| Education editor                  | `form/components/EducationsField/` (+ `components/EducationRow/`)         |
-| Identity numbers inputs           | `form/components/IdentityNumbersSection.tsx`                              |
-| Status / Archive / Restore        | `pages/list/components/ApplicantStatusSwitch/`, `applicants.lifecycle.ts` |
-| Assign / Take / Release           | `pages/detail/components/ApplicantAssigneeControl/`                       |
-| List columns / assignee filter    | `pages/list/applicants.columns.tsx`, `pages/list/ApplicantsList.tsx`      |
-| Detail tabs                       | `pages/detail/ApplicantDetail.tsx` (`getApplicantTabs`)                   |
+| Task                              | File                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Form steps / field order          | `form/ApplicantForm.schemas.ts` (`STEPS`, `STEP_FIELDS`, validation)                           |
+| Which steps create vs edit shows  | `form/ApplicantForm.schemas.ts` (`applicantFormStepConfig`)                                    |
+| Error → step navigation           | `form/ApplicantForm.hooks.ts`, `stepsWithErrors` in `.utils.ts`                                |
+| Payload / prefill / server errors | `form/ApplicantForm.utils.ts`                                                                  |
+| Education editor                  | `form/components/EducationsField/` (+ `components/EducationRow/`)                              |
+| Identity numbers inputs           | `form/components/IdentityNumbersSection.tsx`                                                   |
+| Status / Archive / Restore        | `pages/list/components/ApplicantStatusSwitch/`, `applicants.lifecycle.ts`                      |
+| Assign / Take / Release           | `pages/detail/components/ApplicantAssigneeControl/`                                            |
+| List columns / assignee filter    | `pages/list/applicants.columns.tsx`, `pages/list/ApplicantsList.tsx`                           |
+| List-row follow-ups drawer        | `pages/list/components/OpenRemindersButton/` (+ `.hooks.ts`)                                   |
+| Workspace tabs / header levers    | `pages/detail/ApplicantDetail.tsx` (`getWorkspaceTabs`), `components/WorkspaceHeader/`         |
+| URL keys (`?tab/journey/…`)       | `pages/detail/ApplicantDetail.hooks.ts` (`useWorkspaceUrlState`), `@/lib/applicantLinks`       |
+| Next-action rules / order         | `pages/detail/ApplicantDetail.nextActions.ts` (`deriveNextActions`)                            |
+| Needs-attention list / top button | `pages/detail/components/ApplicantAttentionList/`                                              |
+| Overview (follow-ups, photo)      | `pages/detail/components/OverviewTab/`                                                         |
+| Journey rail / pane / modals      | `pages/detail/components/JourneysTab/` (`components/{JourneyRail,JourneyPane,JourneyModals}/`) |
+| Files tab (owner switch, review)  | `pages/detail/components/FilesTab/`, owners in `ApplicantDetail.hooks.ts`                      |
+| Notes / Alerts / History views    | `pages/detail/components/ActivityTab/`                                                         |
 
-## Form (5 steps)
+## Form (short create, 5-step edit)
 
 Identity & Contact → Addresses → **Documents** (citizenship no. + issue district,
 national ID, passport) → **Education & Tests** (`EducationsField` +
@@ -61,6 +76,16 @@ national ID, passport) → **Education & Tests** (`EducationsField` +
 Emergency Contacts (family rows carry `citizenship_no`; relationships include
 grandfather/grandmother). Only full name + one contact number are required.
 
+- **`applicantFormStepConfig(mode)`** returns `{ steps, validation, stepFields }`,
+  always sliced together (`FormWrapper` counts steps from `stepFields` and validates
+  every schema on Submit). **Create = step 1 only** (no stepper, `allowStepJump="never"`);
+  **edit = all 5, `allowStepJump="always"`**. Create seeds one empty primary mobile row.
+- Step 1 order: full name → contact numbers → email → DOB/gender/nationality row.
+- `submitLabel` (FormShell, last step): "Create applicant" / "Save changes".
+- `ApplicantForm.hooks.ts`: `useServerErrorBridge` (refused save → fields + step) and
+  `useRevealStepErrors` (a Submit that fails on a step jumped past moves to that step;
+  never on a pure clearing, never while the visible step has its own error). Both take
+  the shown `stepFields`, so an error never names a step create doesn't show.
 - `educations` / `language_tests` replace wholesale and **resending a carried-over
   record drops its `source_lead_id`** — `toApplicantPayload` sends each list only
   when it changed (compared as payloads against the mount snapshot). Do not make it
@@ -77,20 +102,58 @@ true })`, waits for `isFetchedAfterMount`): the form freezes `initial` and lists
 - Decimal / year inputs use academic's `DraftNumberInput` (keeps "3." while typing);
   never feed a parsed number straight back into a controlled `NumberInput`.
 
-## Detail page
+## Detail page = the applicant workspace
 
-Header right: `ApplicantAssigneeControl` · `ApplicantStatusSwitch` · Edit.
-Sidebar: Identity, **Identity numbers**, Contact, Address, Record. Tabs: Passport &
-Family / **Education & Tests** / Journeys / **Notes** / Documents* / Files /
-Reminders* / **Alerts** (`ApplicantAlertsPanel`, `?applicant_id=`) / History
-(\*capability-gated). Archived → `ArchivedBanner` (Restore for Admins).
+- `ModuleHeader` right: `ApplicantAssigneeControl` · `ApplicantStatusSwitch`.
+  Archived → `ArchivedBanner` (Restore for Admins).
+- `WorkspaceHeader` (above every tab): photo, name, primary phone · email, "From a
+  lead" link; then `NextActionButton` (the most urgent action), **Open documents**
+  (`caps.documents`) and **Edit applicant** (`caps.applicantEdit`).
+- Tabs (`ProfileTabs` in controlled mode, `value`/`onChange`):
+  **Overview** · **Journeys** (count) · **Files & documents** (just "Files" without
+  `caps.documents`) · **Notes & activity**.
+
+**URL state** — `useWorkspaceUrlState()`: `?tab` (`overview` default, omitted) ·
+`journey` · `section` (`worklist|offers|files|history`) · `offer` · `view`
+(`notes|alerts|history`); unknown values fall back. `set()` merges into the live URL with
+`router.replace`. Changing `tab` drops the other keys, changing `journey` drops `offer`,
+setting `offer` implies `section=offers`.
+
+**Next actions** — `deriveNextActions(inputs)` is **pure**; order: reminders due (max 3
+rows + "n more reminders due") → issued offers awaiting a decision (overdue first) → open journeys
+with no destination → no worklist → outstanding required items → "Add the first
+journey" → files to verify (Admin `fileReview` only). Archived → none. A source still
+loading or failed (`null`) contributes nothing — failures are named
+(`failedSources`) and >50 journeys sets `partialNote`. `useApplicantNextActions` reads
+the same cache keys the tabs do. Targets: `link` (URL state) · `follow-ups` (Overview,
+scrolls to `FOLLOW_UPS_ANCHOR`) · `new-journey` (opens `NewJourneyModal`).
+
+| Tab           | What it holds                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OverviewTab` | `ProfileLayout` (cancels the tab panel padding): sidebar with `hideIdentity` (the header shows photo + name; Identity, Identity numbers, Contact, Address, Record) + photo control for Admin (`ApplicantPhotoField mode="immediate"`, not while archived). Main: `ApplicantAttentionList` → follow-ups (`RecordRemindersPanel`, `caps.reminders`) → Passport & Family → Education & Tests |
+| `JourneysTab` | `JourneyRail` (open first, ended below a divider, search from 7) + `JourneyPane` (stage switch, Record offer, Edit journey, collapsible details, section switch Worklist/Offers/Files/History) + `JourneyModals` (`NewJourneyModal`, `EditJourneyModal`) + offers' `RecordOfferDrawer` / `JourneyOffersPanel`                                                                             |
+| `FilesTab`    | Admin review strip (pending files across owners, Verify) · owner switch (segmented for ≤3 owners and no offers, else select; labels carry institution/intake or program) → one `FilesPanel` · `ApplicantDocumentsPanel` (`caps.documents`)                                                                                                                                                |
+| `ActivityTab` | Segmented `view`: Notes (`ApplicantNotesPanel`) / Alerts (`ApplicantAlertsPanel`) / History (`ApplicantHistoryPanel`)                                                                                                                                                                                                                                                                     |
+
+- **Journey pick**: `?journey=` else the most recently updated open journey. One outside
+  the loaded page is fetched by id; **one belonging to another applicant
+  `router.replace`s to that applicant's workspace**; a missing one shows a notice over
+  the default pick.
+- **File owners** (`useWorkspaceFileOwners`): the applicant + each journey + each offer.
+  The cross-owner fan-out (`useApplicantFiles`) runs only on the Files tab or for an
+  Admin (`fileReview`, for the review count).
+- Shared list params: `applicantJourneysListParams` (applicant-journeys),
+  `applicantWorklistListParams` (checklists), `useApplicantOffers` (offers) — one cache
+  entry each across rail, next actions and files.
 
 ## State ownership
 
-Server state only (React Query). Keys: `applicantsQueryKeys`; `applicantHistoryKey(id)`
-and `applicantNotesKey(id)` are both under `detail(id)`, so a detail invalidation
-refreshes them. `assignableStaffKey` = the Admin picker list (every page of
-`/auth/users/`, active only; invalidated on `APPLICANTS_ASSIGNEE_INVALID`).
+Server state in React Query; the workspace's open tab/journey/section/offer/view in the
+URL (`useWorkspaceUrlState`); modal/drawer open flags in `useState`. Keys:
+`applicantsQueryKeys`; `applicantHistoryKey(id)` and `applicantNotesKey(id)` are both
+under `detail(id)`, so a detail invalidation refreshes them. `assignableStaffKey` = the
+Admin picker list (every page of `/auth/users/`, active only; invalidated on
+`APPLICANTS_ASSIGNEE_INVALID`).
 
 ## Access rules (this app)
 
@@ -110,6 +173,15 @@ refreshes them. `assignableStaffKey` = the Admin picker list (every page of
 - Do not render `changes.assigned_to` UUIDs in History (`withoutAssigneeIds`).
 - Do not read `authority_type` here — extend `applicants.access.ts` from capabilities.
 - Do not import the module barrel from another module (cycle) — use concrete files.
+- Do not hand-build `/admin/applicants/<id>?tab=…` URLs — link into the workspace only
+  through `applicantWorkspaceHref` / `journeyWorkspaceHref` (`@/lib/applicantLinks`).
+- Do not add a Reminders tab back — follow-ups live on Overview (and the list drawer).
+- Do not add a tab or URL value in one place only: the types live in
+  `@/lib/applicantLinks`, the allow-lists (`TABS`/`SECTIONS`/`VIEWS`) in
+  `ApplicantDetail.hooks.ts`.
+- Do not make the list drawer close on Mantine's Escape (`closeOnEscape` stays off;
+  `useEscapeUnlessNested` keeps a half-typed reminder from being discarded).
+- Do not slice `steps` without `validation`/`stepFields` — use `applicantFormStepConfig`.
 
 ## Known gaps (contract §9)
 

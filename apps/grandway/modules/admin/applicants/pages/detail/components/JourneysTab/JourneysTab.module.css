@@ -1,0 +1,83 @@
+/* Rail of journeys | the selected journey. Same breakpoint and cut line as ProfileLayout. */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+
+.rail,
+.pane {
+  min-width: 0;
+}
+
+.divider {
+  display: none;
+}
+
+@media (min-width: 62em) {
+  .grid {
+    grid-template-columns: 280px 1px 1fr;
+    gap: 0;
+    align-items: stretch;
+  }
+
+  .divider {
+    display: block;
+    background: var(--mantine-color-default-border);
+  }
+
+  .rail {
+    padding-right: var(--mantine-spacing-md);
+  }
+
+  .pane {
+    padding-left: var(--mantine-spacing-md);
+  }
+}
+
+/* Bounded, so picking a journey never leaves the pane far below or out of view. */
+.railScroll {
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 62em) {
+  .railScroll {
+    max-height: calc(100vh - 320px);
+  }
+}
+
+.railList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.railItem {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-sm);
+  color: inherit;
+}
+
+.railItem:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.railItem[aria-current="true"] {
+  background: var(--mantine-primary-color-light);
+  /* Not tint alone: a bar marks the open journey too. */
+  box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
+}
+
+.railItem:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}

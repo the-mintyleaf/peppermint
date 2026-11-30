@@ -9,7 +9,8 @@ base path is `/api/v1/offers/`. Contract: `apps/grandway/docs/backend/offers/`.
 
 ## Module type
 
-MultiPageModule — a `ModalTableShell` worklist plus a dedicated `[id]` detail route.
+MultiPageModule — a `ModalTableShell` worklist plus a dedicated `[id]` detail route,
+plus `_shared/` embeds the applicant workspace uses to work a journey's offers in place.
 
 ## Routes
 
@@ -33,17 +34,21 @@ every status except `draft`/`issued`. A decision is permanent.
 
 ## Data layer (module root)
 
-| File                | Holds                                                                          |
-| ------------------- | ------------------------------------------------------------------------------ |
-| offers.types.ts     | DTOs, `BsDate`, condition/decision payloads (immutable fields absent)          |
-| offers.labels.ts    | `OFFER_STATUS_{COLORS,LABELS}`, `OFFER_TYPE_LABELS`                            |
-| offers.queryKeys.ts | `offerQueryKeys` (`createQueryKeys`) + `offerHistoryKey`/`offerConditionsKey`  |
-| offers.api.ts       | `createResourceApi` + issue/decision actions; hand-rolled history + conditions |
-| offers.hooks.ts     | `useOfferDetail`/`useOfferHistory` reads + `useAppMutation` writes             |
-| offers.utils.ts     | value/format helpers                                                           |
+| File                | Holds                                                                                                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| offers.types.ts     | DTOs, `BsDate`, condition/decision payloads (immutable fields absent)                                                                                                                   |
+| offers.labels.ts    | `OFFER_STATUS_{COLORS,LABELS}`, `OFFER_TYPE_LABELS`                                                                                                                                     |
+| offers.queryKeys.ts | `offerQueryKeys` (`createQueryKeys`) + `offerHistoryKey`/`offerConditionsKey`                                                                                                           |
+| offers.api.ts       | `createResourceApi` + issue/decision actions; hand-rolled history + conditions                                                                                                          |
+| offers.hooks.ts     | `useOfferDetail`/`useOfferHistory`, `useJourneyOffers(journeyId)` (page of 50) / `useApplicantOffers(applicantId)` (page of 100) reads + `useAppMutation` writes incl. `useCreateOffer` |
+| offers.utils.ts     | value/format helpers                                                                                                                                                                    |
 
 - History is nested under an offer id (`/offers/<id>/history/`) → hand-rolled with the
   `meta.count → total` remap, doesn't fit `createResourceApi`'s single base path.
+- `useJourneyOffers`/`useApplicantOffers` key on `offerQueryKeys.list(params)` (same
+  `QueryParams` shape as the worklist), so every offer mutation's `lists()` invalidation
+  refreshes them. `useCreateOffer` takes raw `OfferCreateValues`, maps them with
+  `toOfferCreatePayload` and returns the created detail.
 - Conditions: **create is nested** (`POST /offers/<id>/conditions/`), **update/status
   are un-nested** by condition id (`PATCH`/`POST /offers/conditions/<id>/...`).
 
@@ -61,6 +66,8 @@ every status except `draft`/`issued`. A decision is permanent.
 | Money inputs                        | form/components/MoneyFields.tsx                                                      |
 | Inline conditions on create         | form/components/ConditionsRepeater.tsx                                               |
 | Detail page shell / tabs            | pages/detail/OfferDetail.tsx                                                         |
+| A journey's offers (workspace)      | \_shared/JourneyOffersPanel/ (+ `components/OfferPanelBody/`)                        |
+| Record offer from a journey         | \_shared/RecordOfferDrawer/, form/OfferCreateForm.tsx (`lockedJourneyId`)            |
 | Summary (snapshot/money/decision)   | pages/detail/components/OfferSummaryPanel.tsx                                        |
 | Conditions panel                    | pages/detail/components/OfferConditionsPanel.tsx                                     |
 | History panel                       | pages/detail/components/OfferHistoryPanel.tsx                                        |
@@ -88,9 +95,26 @@ every status except `draft`/`issued`. A decision is permanent.
   **Open conditions** badges off the trusted `is_response_overdue` /
   `has_open_conditions` flags.
 
+## Shared embeds (`_shared/`, used by the applicant workspace's `JourneyPane`)
+
+- `JourneyOffersPanel({ journey, expandedOfferId, onExpandedChange, onRecordOffer })` —
+  the journey's offers (`useJourneyOffers`) as a single-open accordion; the open id is the
+  host's `?offer=`. The open row is `OfferPanelBody`: fetches the detail and carries the
+  same **Issue offer** / **Record decision** levers under the same rules as
+  `OfferDetail`, then `OfferSummaryPanel`, `OfferConditionsPanel`, the offer's
+  `FilesPanel` and a link to `/admin/offers/<id>` (history and alerts stay there).
+- `RecordOfferDrawer({ journey, opened, onClose, onCreated })` — right-hand drawer with
+  `OfferCreateForm lockedJourneyId={journey.id}` (journey prefilled, picker hidden) via
+  `useCreateOffer`; `onDirtyChange` feeds a discard confirm on close; `onCreated` gets the
+  new draft before the drawer closes (the workspace opens it via `?offer=`).
+- `OfferCreateForm`'s two extra props (`OfferCreateFormProps`) are optional, so the
+  worklist's `ModalTableShell` passes neither and is unchanged.
+
 ## Detail
 
-- Header: status + journey-stage badges (stage links to the journey), snapshot line.
+- Header: status + journey-stage badges (the stage badge links into the applicant
+  workspace on this offer, via `applicantWorkspaceHref`), snapshot
+  line.
   Actions: **Issue offer** (draft only, `canIssue = status === "draft"`) and **Record
   decision** (non-terminal only, `canDecide = !is_terminal`).
 - Tabs: **Overview** (`OfferSummaryPanel` — snapshot, money with currency on **every**
@@ -132,4 +156,6 @@ every status except `draft`/`issued`. A decision is permanent.
 - Do not send immutable fields (journey/refs/snapshot/status/conditions) on PATCH.
 - Do not parse money as a float or drop the currency from any figure.
 - Do not import applicant-journeys / institutions via their barrels; use concrete files.
+- Do not add a second create path for a known journey — use `RecordOfferDrawer` /
+  `lockedJourneyId`.
 - Do not fetch in `useEffect`; do not import Mantine directly.

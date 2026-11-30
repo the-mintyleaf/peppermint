@@ -118,6 +118,42 @@ export interface FileOwnerScope {
   document?: string;
 }
 
+/**
+ * One owner in a multi-owner files read (`useApplicantFiles`). `key` is the
+ * caller's own stable id for the owner (e.g. `applicant`, `journey:<id>`) and
+ * keys `byOwner`; `label` is the human name a row shows ("This applicant",
+ * "Japan journey").
+ */
+export interface FileOwnerRef {
+  key: string;
+  scope: FileOwnerScope;
+  label: string;
+}
+
+/** A pending file tagged with the owner it was read from. */
+export type PendingOwnedFile = UploadedFile & {
+  ownerKey: string;
+  ownerLabel: string;
+};
+
+/** `useApplicantFiles`'s return shape. */
+export interface ApplicantFilesResult {
+  /**
+   * Each owner's files, as `FilesPanel` lists them (non-archived, any version).
+   * An owner is absent until its request has data — absent means "not known
+   * yet / failed", never "zero files".
+   */
+  byOwner: Map<string, UploadedFile[]>;
+  /** Current, non-archived files whose `verification_status` is `pending`. */
+  pending: PendingOwnedFile[];
+  /** True while any enabled owner request is on its first load. */
+  isLoading: boolean;
+  /** Owners whose request errored — `pending` is partial while this is non-empty. */
+  failedOwners: FileOwnerRef[];
+  /** Re-runs only the errored owner requests. */
+  refetchFailed: () => void;
+}
+
 // ── Write payloads ──────────────────────────────────────────────────────────
 
 /**

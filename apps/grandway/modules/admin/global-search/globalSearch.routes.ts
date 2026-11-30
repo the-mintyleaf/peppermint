@@ -57,9 +57,9 @@ export const ENTITY_ROUTES: Record<SearchEntityType, EntityRoute> = {
     icon: UsersThreeIcon,
     route: { kind: "detail", path: (id) => `/admin/applicants/${id}` },
     listPath: "/admin/applicants",
-    // The applicants list has its own status column filter, and `forceFilters`
-    // would lock it — so it takes no seed. See the app doc's deep-link note.
-    listSeeds: false,
+    // Seeds its search box (`initialSearch`), which leaves the status column
+    // filter free; a `forceFilters` lock would not.
+    listSeeds: true,
     permitted: (access) => access.applicants,
   },
   lead: {
@@ -185,14 +185,8 @@ export function bucketHref(
   entityType: SearchEntityType,
   query: string,
 ): string {
-  const { route } = ENTITY_ROUTES[entityType];
-  if (route.kind === "detail") {
-    // The two detail types both live under a list route one segment up.
-    return entityType === "applicant" ? "/admin/applicants" : "/admin/files";
-  }
-  return route.seed
-    ? `${route.path}?q=${encodeURIComponent(query)}`
-    : route.path;
+  const { listPath, listSeeds } = ENTITY_ROUTES[entityType];
+  return listSeeds ? `${listPath}?q=${encodeURIComponent(query)}` : listPath;
 }
 
 /**

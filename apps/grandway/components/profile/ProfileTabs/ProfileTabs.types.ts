@@ -11,6 +11,10 @@ export interface ProfileTab {
 
 export interface ProfileTabsProps {
   tabs: ProfileTab[];
-  /** Defaults to the first tab's value. */
+  /** Defaults to the first tab's value. Ignored when `value` is given. */
   defaultValue?: string;
+  /** Controlled mode: the open tab (e.g. read from the URL). */
+  value?: string;
+  /** Called with the tab the user picked; pair it with `value`. */
+  onChange?: (value: string) => void;
 }

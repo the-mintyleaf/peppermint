@@ -106,7 +106,7 @@ label language.
 | Checklist edit form (mutable subset)   | form/ChecklistEditForm.tsx (diffs changed fields only)                                                |
 | Safety-net view                        | pages/list/AwaitingSetupList.tsx + awaitingSetup.columns.tsx                                          |
 | Checklist detail (lifecycle + items)   | pages/detail/ChecklistDetail.tsx                                                                      |
-| Item status transitions + evidence     | pages/detail/components/{ItemStatusModal,EvidencePickerModal}                                         |
+| Item status transitions + evidence     | pages/detail/components/{ItemStatusModal,EvidencePickerField}                                         |
 | Add/edit a one-off checklist item      | pages/detail/components/{AddChecklistItemModal,EditChecklistItemModal}                                |
 | DTO shapes / API / keys / hooks        | checklists.{types,api,queryKeys,hooks}.ts                                                             |
 
@@ -114,9 +114,10 @@ label language.
 
 - **Automatic inheritance has no endpoint.** Setting a journey's
   `target_country_ref` (in `applicant-journeys`, not here) creates the
-  checklist as a side effect, asynchronously. There is deliberately no
-  "create checklist" button on that flow — `ChecklistCreateForm` is the manual
-  override only, reached from the Checklists worklist, never from a journey.
+  checklist as a side effect, asynchronously. When none arrived (no template for
+  the country), `ChecklistCreateForm` is the manual override: from the
+  Checklists worklist, the journey's Worklist tab ("Create worklist"), the
+  worklist drawer's New, and the stage-switch prompt.
 - **Completion is disabled proactively, never allowed to fail.** The Complete
   button on `ChecklistDetail` is disabled until
   `progress.required_resolved === progress.required_total`. If a
@@ -128,9 +129,12 @@ label language.
 - **`status_note` is required up front**, not discovered by a 400 — the note
   field is marked required in `ItemStatusModal` the moment `waived`/`blocked`
   is selected.
-- **Evidence picker is pre-scoped to the checklist's own applicant**
-  (`useFilesList({ applicant })`) so `CHECKLISTS_EVIDENCE_NOT_ALLOWED` can
-  never be produced from this module's own UI.
+- **Evidence is picked inline, scoped to the checklist's journey and its
+  applicant.** `EvidencePickerField` (inside `ItemStatusModal`, no second
+  dialog) lists "This applicant" and "This journey" files via uploaded-files'
+  `useApplicantFiles` — the owners the contract accepts — so
+  `CHECKLISTS_EVIDENCE_NOT_ALLOWED` can never be produced from this module's
+  own UI. `ChecklistItemsList` passes `checklist.journey` as `journeyId`.
 - **Restore is not a reopen.** Restoring an archived checklist returns it to
   `status_before_archive`, which may be `draft` — the UI copy says so
   explicitly rather than implying "active again."
@@ -140,8 +144,8 @@ label language.
 - **Cross-module imports use concrete files, never barrels** —
   `useCountries`/`Country` from `institutions/institutions.hooks`+`.types`,
   `listJourneys`/`journeyQueryKeys`/`ApplicantJourney` from
-  `applicant-journeys/applicantJourneys.{api,queryKeys,types}`, `useFilesList`/
-  `UploadedFile` from `uploaded-files/uploadedFiles.{hooks,types}`.
+  `applicant-journeys/applicantJourneys.{api,queryKeys,types}`, `useApplicantFiles`/
+  `UploadedFile`/`FileOwnerRef` from `uploaded-files/uploadedFiles.{hooks,types}`.
 
 ## State ownership
 

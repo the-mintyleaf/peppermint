@@ -40,6 +40,7 @@ import type { RequiredItemsPendingItem } from "../../checklists.types";
 import { WorklistProgressCard } from "../../_shared/WorklistProgressCard";
 import { AddChecklistItemModal } from "./components/AddChecklistItemModal";
 import { ChecklistItemsList } from "./components/ChecklistItemsList";
+import { journeyWorkspaceHref } from "@/lib/applicantLinks";
 
 function ChecklistDetailContent() {
   const { id } = useParams<{ id: string }>();
@@ -205,7 +206,11 @@ function ChecklistDetailContent() {
             ? { label: "Checklists", href: "/admin/checklists" }
             : {
                 label: "Journey",
-                href: `/admin/applicant-journeys/${checklist.journey}`,
+                href: journeyWorkspaceHref(
+                  checklist.applicant.id,
+                  checklist.journey,
+                  "worklist",
+                ),
               },
           { label: checklist.title, href: `/admin/checklists/${checklist.id}` },
         ]}

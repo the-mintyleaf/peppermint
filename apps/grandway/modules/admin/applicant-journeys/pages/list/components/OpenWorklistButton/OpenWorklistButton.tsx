@@ -16,6 +16,7 @@ import { listChecklists } from "@/modules/admin/checklists/checklists.api";
 import { checklistQueryKeys } from "@/modules/admin/checklists/checklists.queryKeys";
 import { journeyChecklistListParams } from "../../../../applicantJourneys.checklist";
 import type { OpenWorklistButtonProps } from "./OpenWorklistButton.types";
+import { journeyWorkspaceHref } from "@/lib/applicantLinks";
 
 /**
  * Opens a journeys-worklist row's checklist — the per-journey "worklist" —
@@ -53,7 +54,9 @@ export function OpenWorklistButton({ journey }: OpenWorklistButtonProps) {
         // No worklist yet — creating one lives on the journey's own page, so
         // this is the one branch that still navigates. The spinner stays up
         // until the route lands.
-        router.push(`/admin/applicant-journeys/${journey.id}`);
+        router.push(
+          journeyWorkspaceHref(journey.applicant.id, journey.id, "worklist"),
+        );
       }
     } catch {
       notifications.show({

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   Alert,
@@ -15,34 +16,47 @@ import {
 } from "@peppermint/ui";
 import { ArchiveIcon } from "@phosphor-icons/react/dist/csr/Archive";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
-import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
-import {
-  ProfileLayout,
-  ProfileSidebar,
-  ProfileTabs,
-  type ProfileTab,
-} from "@/components/profile";
+
+import { ProfileTabs, type ProfileTab } from "@/components/profile";
 import { RequireLeadAccess } from "@/components/RequireLeadAccess";
-import { getApiError } from "@/lib/authErrorMessages";
 import { useCapabilities } from "@/config/access";
-import { ApplicantDocumentsPanel } from "@/modules/admin/documents";
-import { ApplicantAlertsPanel } from "@/modules/admin/notifications/_shared/ApplicantAlertsPanel";
-import { RecordRemindersPanel } from "@/modules/admin/reminders/_shared/RecordRemindersPanel";
-import { FilesPanel } from "@/modules/admin/uploaded-files/_shared/FilesPanel";
+import type { WorkspaceTab } from "@/lib/applicantLinks";
+import { getApiError } from "@/lib/authErrorMessages";
+import { useJourneyList } from "@/modules/admin/applicant-journeys/applicantJourneys.hooks";
+import { applicantJourneysListParams } from "@/modules/admin/applicant-journeys/applicantJourneys.params";
+import { useApplicantOffers } from "@/modules/admin/offers/offers.hooks";
+import { useApplicantFiles } from "@/modules/admin/uploaded-files/uploadedFiles.hooks";
+import type {
+  ApplicantFilesResult,
+  FileOwnerRef,
+} from "@/modules/admin/uploaded-files/uploadedFiles.types";
+
 import { useApplicantDetail } from "../../applicants.hooks";
 import { applicantDisplayName } from "../../applicants.labels";
 import { useApplicantLifecycleActions } from "../../applicants.lifecycle";
 import type { ApplicantDetail as ApplicantDetailRecord } from "../../applicants.types";
-import { useApplicantPhotograph } from "../../photograph";
-import { ApplicantAssigneeControl } from "./components/ApplicantAssigneeControl";
-import { ApplicantEducationPanel } from "./components/ApplicantEducationPanel";
-import { ApplicantHistoryPanel } from "./components/ApplicantHistoryPanel";
-import { ApplicantJourneysPanel } from "./components/ApplicantJourneysPanel";
-import { ApplicantNotesPanel } from "./components/ApplicantNotesPanel";
-import { ApplicantOverviewPanel } from "./components/ApplicantOverviewPanel";
-import { ApplicantPassportFamilyPanel } from "./components/ApplicantPassportFamilyPanel";
 import { ApplicantStatusSwitch } from "../list/components/ApplicantStatusSwitch";
-import type { ArchivedBannerProps } from "./ApplicantDetail.types";
+import {
+  useWorkspaceFileOwners,
+  useWorkspaceUrlState,
+  type WorkspaceUrlState,
+} from "./ApplicantDetail.hooks";
+import type {
+  ApplicantNextAction,
+  ApplicantWorkspaceProps,
+  ArchivedBannerProps,
+} from "./ApplicantDetail.types";
+import { useApplicantNextActions } from "./ApplicantDetail.nextActions";
+import { ActivityTab } from "./components/ActivityTab";
+import {
+  ApplicantAttentionList,
+  NextActionButton,
+} from "./components/ApplicantAttentionList";
+import { ApplicantAssigneeControl } from "./components/ApplicantAssigneeControl";
+import { FilesTab } from "./components/FilesTab";
+import { JourneysTab, NewJourneyModal } from "./components/JourneysTab";
+import { OverviewTab } from "./components/OverviewTab";
+import { WorkspaceHeader } from "./components/WorkspaceHeader";
 
 /**
  * The page-level anchor for an archived ("deleted") file: says plainly that
@@ -82,111 +96,176 @@ function ArchivedBanner({ applicant }: ArchivedBannerProps) {
 }
 
 /**
- * Content-column tabs (Overview is the sidebar, not a tab).
- *
- * Two are conditional, for different reasons. **Documents**: a role that cannot read
- * documents must not even see the tab, since an empty tab would itself disclose that
- * documents may exist (`documents/INTEGRATION.md` §1). **Reminders**: every reminders
- * endpoint 403s a `superadmin`, so the tab is gated rather than left to fail — but
- * `caps.reminders` holds for both `admin` and `lead_manager`, and that module has no
- * read/write split, so the panel inside is fully writable for either.
- *
- * **The rest stay for everyone who reaches this page, deliberately.** The applicant
- * *record* is read-only for staff — identity, passport, family, education, status —
- * but Journeys, Notes, Files, Reminders, Alerts and History belong to resources staff
- * still work in fully. Do not extend the read-only rule to them.
- *
- * Notes sits right after Journeys: it is the tab people write in most, and a visit
- * note is usually about the journey just above it.
+ * The tab bar. Four questions: what's next (Overview), where each study plan
+ * stands (Journeys), what's on file (Files & documents), what was said and
+ * done (Notes & activity). A role that can't read documents gets "Files", so
+ * the name discloses nothing (`documents/INTEGRATION.md` §1).
  */
-function getApplicantTabs(
+function getWorkspaceTabs(
   applicant: ApplicantDetailRecord,
-  displayName: string,
-  includeDocuments: boolean,
-  includeReminders: boolean,
+  url: WorkspaceUrlState,
+  overview: { attention: ReactNode; scroll: boolean; onScrolled: () => void },
+  files: { owners: FileOwnerRef[]; result: ApplicantFilesResult },
+  canReadDocuments: boolean,
+  journeyCount: number | undefined,
 ): ProfileTab[] {
   return [
     {
-      value: "passport-family",
-      label: "Passport & Family",
-      count:
-        applicant.family_members.length + applicant.emergency_contacts.length ||
-        undefined,
-      panel: <ApplicantPassportFamilyPanel applicant={applicant} />,
-    },
-    {
-      value: "education",
-      label: "Education & Tests",
-      count:
-        applicant.educations.length + applicant.language_tests.length ||
-        undefined,
-      panel: <ApplicantEducationPanel applicant={applicant} />,
+      value: "overview",
+      label: "Overview",
+      panel: (
+        <OverviewTab
+          applicant={applicant}
+          attention={overview.attention}
+          scrollToFollowUps={overview.scroll}
+          onScrolled={overview.onScrolled}
+        />
+      ),
     },
     {
       value: "journeys",
       label: "Journeys",
-      panel: <ApplicantJourneysPanel applicantId={applicant.id} />,
+      count: journeyCount || undefined,
+      panel: (
+        <JourneysTab
+          applicant={applicant}
+          journeyId={url.journeyId}
+          section={url.section}
+          offerId={url.offerId}
+          onChange={url.set}
+        />
+      ),
     },
-    {
-      value: "notes",
-      label: "Notes",
-      panel: <ApplicantNotesPanel applicant={applicant} />,
-    },
-    ...(includeDocuments
-      ? [
-          {
-            value: "documents",
-            label: "Documents",
-            panel: (
-              <ApplicantDocumentsPanel
-                applicantId={applicant.id}
-                applicantName={displayName}
-              />
-            ),
-          } satisfies ProfileTab,
-        ]
-      : []),
     {
       value: "files",
-      label: "Files",
-      panel: <FilesPanel scope={{ applicant: applicant.id }} />,
-    },
-    // Reminders sits immediately before Alerts: the two are siblings — a
-    // reminder is the follow-up a person *chose* to be prompted about, an
-    // alert is one the system raised — and the authored one reads first.
-    ...(includeReminders
-      ? [
-          {
-            value: "reminders",
-            label: "Reminders",
-            panel: <RecordRemindersPanel owner={{ applicant: applicant.id }} />,
-          } satisfies ProfileTab,
-        ]
-      : []),
-    {
-      value: "alerts",
-      label: "Alerts",
-      // Every alert about this applicant (`?applicant_id=`) — status, restore,
-      // visit-note, assignment, journey, passport and test expiry — not just
-      // the passport-keyed ones the old `RecordAlertsPanel` could reach.
-      panel: <ApplicantAlertsPanel applicantId={applicant.id} />,
+      label: canReadDocuments ? "Files & documents" : "Files",
+      panel: (
+        <FilesTab
+          applicant={applicant}
+          owners={files.owners}
+          files={files.result}
+        />
+      ),
     },
     {
-      value: "history",
-      label: "History",
-      panel: <ApplicantHistoryPanel applicantId={applicant.id} />,
+      value: "activity",
+      label: "Notes & activity",
+      panel: (
+        <ActivityTab
+          applicant={applicant}
+          view={url.view}
+          onViewChange={(view) => url.set({ view })}
+        />
+      ),
     },
   ];
+}
+
+/**
+ * The applicant's workspace: identity and the next action on top, then four
+ * tabs. Everything an applicant's daily work needs happens here; the open tab,
+ * journey and section live in the URL (`useWorkspaceUrlState`).
+ */
+function ApplicantWorkspace({ applicant }: ApplicantWorkspaceProps) {
+  const url = useWorkspaceUrlState();
+  const { documents: canReadDocuments, fileReview } = useCapabilities();
+  const { canRestore } = useApplicantLifecycleActions(applicant);
+  const journeys = useJourneyList(applicantJourneysListParams(applicant.id));
+  const offers = useApplicantOffers(applicant.id);
+  const owners = useWorkspaceFileOwners(applicant.id, offers.data?.data);
+  // The cross-owner fan-out feeds the Files tab and an Admin's review count;
+  // a Lead Manager on another tab needs none of it.
+  const fanOut = url.tab === "files" || fileReview;
+  const files = useApplicantFiles(fanOut ? owners : []);
+  const next = useApplicantNextActions(applicant, files);
+  const [creatingJourney, setCreatingJourney] = useState(false);
+  const [scrollToFollowUps, setScrollToFollowUps] = useState(false);
+  const clearScroll = useCallback(() => setScrollToFollowUps(false), []);
+  const displayName = applicantDisplayName(applicant);
+  const archived = applicant.status === "archived";
+
+  const act = (action: ApplicantNextAction) => {
+    const { target } = action;
+    if (target.kind === "link") url.set(target.state);
+    else if (target.kind === "new-journey") setCreatingJourney(true);
+    else {
+      if (url.tab !== "overview") url.set({ tab: "overview" });
+      // Overview scrolls once it has rendered the follow-ups block.
+      setScrollToFollowUps(true);
+    }
+  };
+
+  const tabs = getWorkspaceTabs(
+    applicant,
+    url,
+    {
+      attention: (
+        <ApplicantAttentionList
+          next={next}
+          archived={archived}
+          canRestore={canRestore}
+          onSelect={act}
+        />
+      ),
+      scroll: scrollToFollowUps,
+      onScrolled: clearScroll,
+    },
+    { owners, result: files },
+    canReadDocuments,
+    journeys.data?.meta.total,
+  );
+
+  return (
+    <>
+      <ModuleHeader
+        breadcrumbItems={[
+          { label: "Applicants", href: "/admin/applicants" },
+          { label: displayName, href: `/admin/applicants/${applicant.id}` },
+        ]}
+        right={
+          <Group gap="xs" wrap="nowrap">
+            {/* Assignee (routing), then status. Both self-gate to plain facts
+                for a reader. */}
+            <ApplicantAssigneeControl applicant={applicant} />
+            <ApplicantStatusSwitch applicant={applicant} fullWidth={false} />
+          </Group>
+        }
+      />
+
+      {/* ModalPaper is fixed-height with `overflow: hidden`; scroll vertically
+          so a tall tab is fully reachable (the Overview sidebar sticks within
+          this scroll container). */}
+      <ModalPaper withBorder style={{ overflowY: "auto" }}>
+        {applicant.status === "archived" ? (
+          <ArchivedBanner applicant={applicant} />
+        ) : null}
+        <WorkspaceHeader
+          applicant={applicant}
+          nextAction={
+            <NextActionButton next={next} archived={archived} onSelect={act} />
+          }
+        />
+        <ProfileTabs
+          tabs={tabs}
+          value={url.tab}
+          onChange={(tab) => url.set({ tab: tab as WorkspaceTab })}
+        />
+      </ModalPaper>
+      <NewJourneyModal
+        applicantId={applicant.id}
+        opened={creatingJourney}
+        onClose={() => setCreatingJourney(false)}
+        onCreated={(journey) =>
+          url.set({ tab: "journeys", journey: journey.id })
+        }
+      />
+    </>
+  );
 }
 
 function ApplicantDetailContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const {
-    documents: canReadDocuments,
-    applicantEdit,
-    reminders: canUseReminders,
-  } = useCapabilities();
   const {
     data: applicant,
     isLoading,
@@ -194,10 +273,6 @@ function ApplicantDetailContent() {
     error,
     refetch,
   } = useApplicantDetail(id);
-  // Two extra requests (find the file, fetch its bytes), both cached for the
-  // session. A failure falls back to initials inside `ProfileSidebar` — a
-  // missing portrait is not worth an error state on a page that loaded.
-  const photograph = useApplicantPhotograph(id);
 
   const notFound =
     isError && getApiError(error).code === "APPLICANTS_APPLICANT_NOT_FOUND";
@@ -206,7 +281,7 @@ function ApplicantDetailContent() {
     return (
       <ModalPaper withBorder>
         <Center h={300}>
-          <Loader size="sm" />
+          <Loader size="sm" aria-label="Loading the applicant" />
         </Center>
       </ModalPaper>
     );
@@ -246,67 +321,7 @@ function ApplicantDetailContent() {
     );
   }
 
-  const displayName = applicantDisplayName(applicant);
-  const tabs = getApplicantTabs(
-    applicant,
-    displayName,
-    canReadDocuments,
-    canUseReminders,
-  );
-
-  return (
-    <>
-      <ModuleHeader
-        breadcrumbItems={[
-          { label: "Applicants", href: "/admin/applicants" },
-          { label: displayName, href: `/admin/applicants/${id}` },
-        ]}
-        right={
-          <Group gap="xs" wrap="nowrap">
-            {/* Assignee (routing), then status (current value + dropdown), then
-                Edit (the action) — different look, different position. Both
-                controls self-gate to plain facts for a reader. */}
-            <ApplicantAssigneeControl applicant={applicant} />
-            <ApplicantStatusSwitch applicant={applicant} fullWidth={false} />
-            {applicantEdit && (
-              <Button
-                size="xs"
-                variant="default"
-                leftSection={<PencilSimpleIcon size={14} aria-hidden />}
-                onClick={() =>
-                  router.push(`/admin/applicants/${applicant.id}/edit`)
-                }
-              >
-                Edit applicant
-              </Button>
-            )}
-          </Group>
-        }
-      />
-
-      {/* ModalPaper is fixed-height (`calc(100% - header)`) with `overflow: hidden`;
-          override to scroll vertically so a tall profile is fully reachable (the
-          sticky sidebar sticks within this scroll container). No padding — the
-          ProfileLayout owns its own column spacing + divider. */}
-      <ModalPaper withBorder style={{ overflowY: "auto" }}>
-        {applicant.status === "archived" ? (
-          <ArchivedBanner applicant={applicant} />
-        ) : null}
-        <ProfileLayout
-          sidebar={
-            <ProfileSidebar
-              name={displayName}
-              avatarSrc={photograph.url}
-              avatarLoading={photograph.isLoading}
-              fields={<ApplicantOverviewPanel applicant={applicant} />}
-            />
-          }
-        >
-          <ProfileTabs tabs={tabs} defaultValue="passport-family" />
-        </ProfileLayout>
-      </ModalPaper>
-    </>
-  );
+  return <ApplicantWorkspace applicant={applicant} />;
 }
 
 export function ModuleApplicantDetail() {

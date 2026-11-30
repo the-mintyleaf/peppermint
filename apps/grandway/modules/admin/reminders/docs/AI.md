@@ -16,13 +16,13 @@ form modal. There is no `/admin/reminders` page and there should not be.
 
 ## Entry points
 
-| Surface                   | Export                 | Component                                                                    |
-| ------------------------- | ---------------------- | ---------------------------------------------------------------------------- |
-| Applicant detail (tab)    | `RecordRemindersPanel` | \_shared/RecordRemindersPanel/…                                              |
-| Client drawer (tab)       | `RecordRemindersPanel` | \_shared/RecordRemindersPanel/…                                              |
-| Applicants **list row**   | `RecordRemindersPanel` | via `applicants`' `OpenRemindersButton` (modal)                              |
-| Notification row link     | `ReminderAlertLink`    | \_shared/ReminderAlertLink/…                                                 |
-| Dashboard Follow-ups card | `useDueReminders`      | owned by `dashboard`, in its **Applicants band**, reads this module's `.api` |
+| Surface                                   | Export                 | Component                                                                    |
+| ----------------------------------------- | ---------------------- | ---------------------------------------------------------------------------- |
+| Applicant workspace (Overview follow-ups) | `RecordRemindersPanel` | \_shared/RecordRemindersPanel/…                                              |
+| Client drawer (tab)                       | `RecordRemindersPanel` | \_shared/RecordRemindersPanel/…                                              |
+| Applicants **list row**                   | `RecordRemindersPanel` | via `applicants`' `OpenRemindersButton` (right-hand drawer)                  |
+| Notification row link                     | `ReminderAlertLink`    | \_shared/ReminderAlertLink/…                                                 |
+| Dashboard Follow-ups card                 | `useDueReminders`      | owned by `dashboard`, in its **Applicants band**, reads this module's `.api` |
 
 Cross-module consumers import the **concrete file**, never this module's
 `index.ts`, per the app doc's cycle rule.
@@ -84,13 +84,13 @@ never in the Admin-only Operations band. See `dashboard/docs/AI.md`.
 
 ## Where the panel is opened from
 
-The same `RecordRemindersPanel` serves three surfaces — the applicant detail
-tab, the client drawer tab, and a **modal off the applicants list row**
-(`applicants/pages/list/components/OpenRemindersButton`). One component, so
-reading and writing behave identically everywhere and there is one thing to keep
-correct.
+The same `RecordRemindersPanel` serves three surfaces — the follow-ups block on the
+applicant workspace's Overview tab, the client drawer tab, and a **right-hand drawer
+off the applicants list row** (`applicants/pages/list/components/OpenRemindersButton`).
+One component, so reading and writing behave identically everywhere and there is one
+thing to keep correct.
 
-The list-row modal exists because setting a follow-up is almost always an
+The list-row drawer exists because setting a follow-up is almost always an
 interruption: an operator working down the list remembers they owe someone a
 call and wants to leave a dated note without losing their filters or their
 scroll position. That is the same reasoning behind this module having no route
@@ -99,14 +99,20 @@ of its own.
 **Overlay stacking is explicit, not incidental** — `reminders.constants.ts`
 (`REMINDER_LAYER`) states it once, and the order must stay strictly increasing:
 
-    host modal (Mantine default 200) < form (400) < picker (450) < confirm (500)
+    host modal/drawer (Mantine default 200) < form (400) < picker (450) < confirm (500)
 
-Two compounding reasons. The panel can be hosted inside a modal (the applicants
-list opens it that way), so the form it launches must clear 200 — two modals on
-one layer leave the order to DOM insertion. And **once the form is above 200,
-its own date picker is not**: a popover on Mantine's default 300 renders
+Two compounding reasons. The panel can be hosted inside an overlay (the applicants
+list opens it in a drawer, on the same 200 layer), so the form it launches must
+clear 200 — two overlays on one layer leave the order to DOM insertion. And **once the
+form is above 200, its own date picker is not**: a popover on Mantine's default 300 renders
 _behind_ a form at 400, so the calendar opens invisibly and the field looks
 broken. That is why `DateInput` carries `popoverProps={{ zIndex }}`.
+
+**Escape in the list drawer** — Mantine closes every open overlay on one Escape,
+which would unmount a half-typed reminder form with the drawer and skip its
+"Discard?" confirm. So the drawer runs `closeOnEscape={false}` and
+`useEscapeUnlessNested` (`OpenRemindersButton.hooks.ts`) closes it only when the key
+press came from the drawer itself (not a nested dialog or open dropdown).
 
 ## Card anatomy
 
@@ -182,10 +188,10 @@ Three columns, left to right:
 
 ## Cross-module edges
 
-| Direction   | Edge                                                                                                                                         |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Consumed by | `applicants` detail (tab between Files and Alerts) · `clients` drawer (tab) · `notifications` row (`ReminderAlertLink`) · `dashboard` (card) |
-| Consumes    | Nothing. This module imports no other business module                                                                                        |
+| Direction   | Edge                                                                                                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Consumed by | `applicants` workspace (Overview follow-ups block; the workspace's next actions also read `useReminderList`) + list-row drawer · `clients` drawer (tab) · `notifications` row (`ReminderAlertLink`) · `dashboard` (card) |
+| Consumes    | Nothing. This module imports no other business module                                                                                                                                                                    |
 
 `custom_reminder` notifications name the **reminder** id, not the record, so
 `resolveNotificationLink` returns `null` for that type and `ReminderAlertLink`

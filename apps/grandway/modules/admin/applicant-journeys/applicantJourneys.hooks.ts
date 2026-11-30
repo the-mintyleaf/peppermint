@@ -46,7 +46,7 @@ import type {
  * Standalone paginated fetch over `GET /journeys/` — independent of the
  * worklist's own `ModalTableShell` wiring, so any other consumer can just
  * ask for a filtered page of journeys. Exported from the module barrel for
- * exactly that reason: `ApplicantJourneysPanel` (in the `applicants` module's
+ * exactly that reason: the workspace `JourneysTab` (in the `applicants` module's
  * detail page) calls this with `{ filters: { applicant: id } }` rather than
  * re-deriving the fetch (`docs/backend/applicant-journeys/FLOWS.md` "Record a
  * new study objective" — the per-person view is the primary entry point).
@@ -166,7 +166,7 @@ export function useReopenJourney(journeyId: string) {
  * Not used by this module's own `JourneyWorklist` — its `ModalTableShell`
  * calls `createJourney`/`updateJourney` directly (the shell owns its own
  * create/edit mutation + notification, same pattern `LeadManagementBoard`
- * uses). Used by `ApplicantJourneysPanel`'s own "New journey" affordance,
+ * uses). Used by the workspace `JourneysTab`'s own "New journey" affordance,
  * which opens a plain `Modal` outside any table shell.
  */
 export function useCreateJourney() {

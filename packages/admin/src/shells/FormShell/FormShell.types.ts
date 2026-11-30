@@ -18,6 +18,8 @@ export interface FormShellProps {
   onStepBack?: () => void;
   onStepNext?: () => void;
   onCancel?: () => void;
+  /** The last step's submit button text. Defaults to "Submit". */
+  submitLabel?: string;
   iconActive?: ReactNode;
   iconComplete?: ReactNode;
   iconIncomplete?: ReactNode;
@@ -44,4 +46,5 @@ export interface FormShellFooterProps {
   onStepBack?: () => void;
   onStepNext?: () => void;
   onCancel?: () => void;
+  submitLabel?: string;
 }
