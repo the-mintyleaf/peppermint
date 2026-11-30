@@ -75,7 +75,7 @@ const wodaVariantDefaults: Partial<
     mother_name: "",
     parent_citizenship_no: "",
     permanent_address: "",
-    student_honorific: "Miss",
+    student_honorific: "Ms.",
     student_name: "",
     student_pronoun: "her",
     student_kinship: "daughter",

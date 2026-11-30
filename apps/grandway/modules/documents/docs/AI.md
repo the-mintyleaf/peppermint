@@ -311,6 +311,12 @@ Ward-office letters, in two **sets** (`WODA_CATEGORIES` in
   `createSchemaForm(schema, { displayName })` — it carries the schema for the
   registry's `formSchema` (see Prefill). LOR/MOI use the same factory through
   `utils/sharedForms.tsx` + `utils/letterFormSchema.ts`.
+- **Honorifics are one list** (`utils/honorifics.ts`), used by every Woda,
+  affidavit and LOR/MOI person field: `LIVING_HONORIFICS` (Mr. / Mrs. / Ms.) for
+  the applicant or student, `PERSON_HONORIFICS` (the same plus "Late") for
+  parents, relatives, sponsors and landowners. The pickers are comboboxes, so a
+  value saved earlier ("Miss", "Dr.") still shows and prints. A recommender's
+  academic title stays its own list in `letterFormSchema.ts`.
 - **Clipboard**: every text/textarea field has the saved-snippets button — see
   "Clipboard on document forms" below. A schema field's `clipboardKey` only
   overrides the derived key.
