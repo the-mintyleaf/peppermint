@@ -13,6 +13,8 @@ import {
 import { useFormInstance } from "@peppermint/admin";
 import { useDebounce } from "@peppermint/utils";
 import { FormSection } from "@/components/FormSection";
+import { ManageLink } from "@/components/ManageLink";
+import { useCapabilities } from "@/config/access";
 // Concrete-file imports, never the institutions barrel — cycle-safe.
 import { fetchPrograms } from "@/modules/admin/institutions/institutions.api";
 import type { Program } from "@/modules/admin/institutions/institutions.types";
@@ -68,6 +70,7 @@ export function ReferenceFields({ isLoading }: { isLoading: boolean }) {
 
 function CatalogueProgramField({ isLoading }: { isLoading: boolean }) {
   const { form } = useFormInstance<OfferCreateValues>();
+  const caps = useCapabilities();
   const [searchInput, setSearchInput] = useState("");
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
   const debounced = useDebounce(searchInput, 300);
@@ -102,7 +105,19 @@ function CatalogueProgramField({ isLoading }: { isLoading: boolean }) {
     <Stack gap={4}>
       <Select
         label="Catalogue program"
-        description="Its institution, campus and names are copied onto the offer"
+        description={
+          <>
+            Its institution, campus and names are copied onto the offer.
+            {caps.catalogue ? (
+              <>
+                {" "}
+                <ManageLink href="/admin/institutions">
+                  Manage programs
+                </ManageLink>
+              </>
+            ) : null}
+          </>
+        }
         placeholder="Search programs"
         required
         searchable

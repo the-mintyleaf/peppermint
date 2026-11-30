@@ -9,6 +9,9 @@ import {
   useQueryClient,
 } from "@peppermint/ui";
 import { useAppMutation } from "@peppermint/admin";
+
+import { getApiError } from "@/lib/authErrorMessages";
+import { useCreatableReference } from "@/lib/useCreatableReference";
 import {
   createClipboardCategory,
   createClipboardEntry,
@@ -225,5 +228,25 @@ export function useDeleteClipboardCategory() {
     errorTitle: "Couldn't delete category",
     getErrorMessage: getClipboardErrorMessage,
     invalidateKeys: ENTRY_INVALIDATION(),
+  });
+}
+
+/**
+ * The create row for the snippet form's category picker. Anyone may create one:
+ * each user owns their own clipboard. A taken name is a 400 here, not a 409.
+ */
+export function useCreatableClipboardCategory() {
+  return useCreatableReference<ClipboardCategory>({
+    canCreate: true,
+    noun: "category",
+    create: (name) => createClipboardCategory({ name }),
+    toOption: (category) => ({ value: category.id, label: category.name }),
+    nameOf: (category) => category.name,
+    findExisting: listClipboardCategories,
+    isDuplicate: (error) =>
+      getApiError(error).code === "AUTH_CLIPBOARD_CATEGORY_NAME_TAKEN",
+    invalidateKeys: [clipboardCategoryKeys.all],
+    errorTitle: "Couldn't create category",
+    getErrorMessage: getClipboardErrorMessage,
   });
 }

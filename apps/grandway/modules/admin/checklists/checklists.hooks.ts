@@ -50,10 +50,14 @@ import type {
 // ── Templates ─────────────────────────────────────────────────────────────────
 
 /** Picker/reference source (e.g. the "start over" template re-apply, a template select). */
-export function useTemplatesList(params?: QueryParams) {
+export function useTemplatesList(
+  params?: QueryParams,
+  options: { refetchOnWindowFocus?: boolean } = {},
+) {
   return useQuery({
     queryKey: templateQueryKeys.list(params),
     queryFn: () => listTemplates(params),
+    refetchOnWindowFocus: options.refetchOnWindowFocus,
   });
 }
 

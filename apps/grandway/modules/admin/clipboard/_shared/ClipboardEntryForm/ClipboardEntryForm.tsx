@@ -5,6 +5,7 @@ import {
   Anchor,
   Button,
   Collapse,
+  CreatableSelect,
   Group,
   Select,
   Stack,
@@ -26,6 +27,7 @@ import {
 } from "../../clipboard.constants";
 import { fieldKeyOptions } from "../../clipboard.fieldKeys";
 import {
+  useCreatableClipboardCategory,
   useCreateClipboardEntry,
   useUpdateClipboardEntry,
 } from "../../clipboard.hooks";
@@ -91,6 +93,7 @@ function EntryFields({
   currentFieldKey,
 }: Pick<ClipboardEntryFormProps, "categories"> & { currentFieldKey: string }) {
   const { form } = useFormInstance<ClipboardEntryFormValues>();
+  const { creatableProps: categoryCreatable } = useCreatableClipboardCategory();
   // Open when a key is already set so it is never hidden from the person who set it.
   const [linkOpen, setLinkOpen] = useState(Boolean(form.values.field_key));
   const text = form.values.text ?? "";
@@ -129,20 +132,19 @@ function EntryFields({
         ) : null}
       </Stack>
 
-      {/* Nothing to choose from until a category exists — they're made under
-          "Manage categories", so don't show an empty control. */}
-      {categories.length > 0 ? (
-        <Select
-          label="Category"
-          description="Optional. Helps you filter your snippets."
-          placeholder="No category"
-          clearable
-          data={categories.map((c) => ({ value: c.id, label: c.name }))}
-          // The drawer is a layer above page content; keep the list reachable.
-          comboboxProps={{ zIndex: 500 }}
-          {...form.getInputProps("category")}
-        />
-      ) : null}
+      {/* Shown even with no categories yet: typing a name creates the first. */}
+      <CreatableSelect
+        label="Category"
+        description="Optional. Helps you filter your snippets. Type a new name to add one."
+        placeholder="No category"
+        clearable
+        data={categories.map((c) => ({ value: c.id, label: c.name }))}
+        nothingFoundMessage="No categories yet. Type a name to add one."
+        // The drawer is a layer above page content; keep the list reachable.
+        comboboxProps={{ zIndex: 500 }}
+        {...form.getInputProps("category")}
+        {...categoryCreatable}
+      />
 
       <Stack gap={6}>
         <Anchor
@@ -218,8 +220,9 @@ function EntryFooter({
  * Save-or-edit one snippet. `FormWrapper` only (the drawer owns the chrome).
  *
  * Control choices: **Name** and **Text** are the only required fields — text is a
- * multiline `Textarea` because addresses have line breaks. **Category** is a `Select`
- * shown only once a category exists. **Document field** is hidden behind a disclosure
+ * multiline `Textarea` because addresses have line breaks. **Category** is a
+ * `CreatableSelect`, always shown: typing a new name creates it (the first one too).
+ * **Document field** is hidden behind a disclosure
  * and shown by human name ("Father's name"), never as the raw dotted key; it opens by
  * itself when the snippet already has one.
  *

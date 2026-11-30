@@ -2,6 +2,10 @@
 
 import { Select, Text } from "@peppermint/ui";
 import { useFormInstance } from "@peppermint/admin";
+
+import { ManageLink } from "@/components/ManageLink";
+import { useCapabilities } from "@/config/access";
+
 import { useTemplatesList } from "../../checklists.hooks";
 import type { ChecklistCreateValues } from "../ChecklistCreateForm.types";
 
@@ -21,8 +25,12 @@ const ACTIVE_TEMPLATES_PARAMS = {
  */
 export function TemplatePickerField({ isLoading }: { isLoading: boolean }) {
   const { form } = useFormInstance<ChecklistCreateValues>();
+  const caps = useCapabilities();
+  // Refetched on focus: a template activated in the "Manage templates" tab
+  // shows up here on return.
   const { data, isFetching, isError } = useTemplatesList(
     ACTIVE_TEMPLATES_PARAMS,
+    { refetchOnWindowFocus: true },
   );
 
   const templates = data?.data ?? [];
@@ -37,7 +45,18 @@ export function TemplatePickerField({ isLoading }: { isLoading: boolean }) {
     <>
       <Select
         label="Template"
-        description="Only active templates can be applied"
+        description={
+          caps.checklists ? (
+            <>
+              Only active templates can be applied.{" "}
+              <ManageLink href="/admin/checklists/templates">
+                Manage templates
+              </ManageLink>
+            </>
+          ) : (
+            "Only active templates can be applied"
+          )
+        }
         placeholder="Choose a template"
         required
         searchable
