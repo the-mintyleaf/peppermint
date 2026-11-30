@@ -36,7 +36,12 @@ function FileReviewQueueContent() {
             "Files awaiting verification, across every applicant and journey",
         }}
         forceFilters={{ verification_status: "pending" }}
+        // Review opens `/admin/files/<id>`; files have no edit route and are
+        // archived, never deleted, so the bulk bar offers neither.
+        basePath="/admin/files"
         disableCreateButton
+        disableEditButton
+        disableDeleteButton
         pageSizes={[10, 20, 50, 100]}
         defaultPageSize={20}
         mainComponent={ModalPaper}

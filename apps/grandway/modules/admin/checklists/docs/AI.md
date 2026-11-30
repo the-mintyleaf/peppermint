@@ -114,9 +114,10 @@ label language.
 
 - **Automatic inheritance has no endpoint.** Setting a journey's
   `target_country_ref` (in `applicant-journeys`, not here) creates the
-  checklist as a side effect, asynchronously. There is deliberately no
-  "create checklist" button on that flow — `ChecklistCreateForm` is the manual
-  override only, reached from the Checklists worklist, never from a journey.
+  checklist as a side effect, asynchronously. When none arrived (no template for
+  the country), `ChecklistCreateForm` is the manual override: from the
+  Checklists worklist, the journey's Worklist tab ("Create worklist"), the
+  worklist drawer's New, and the stage-switch prompt.
 - **Completion is disabled proactively, never allowed to fail.** The Complete
   button on `ChecklistDetail` is disabled until
   `progress.required_resolved === progress.required_total`. If a

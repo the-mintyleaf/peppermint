@@ -6,6 +6,7 @@ import type { DataTableShellTab } from "@peppermint/admin";
 import { ModalPaper } from "@peppermint/ui";
 import { RequireLeadAccess } from "@/components/RequireLeadAccess";
 import { useCapabilities } from "@/config/access";
+import { useDeepLinkSearch } from "@/lib/useDeepLinkSearch";
 import { useCurrentUser } from "@/modules/admin/authenticate/_shared/useCurrentUser";
 import { useCountries } from "@/modules/admin/institutions/institutions.hooks";
 import { useApplicantAuthority } from "../../applicants.access";
@@ -47,7 +48,8 @@ const MAX_COUNTRY_TABS = 8;
  */
 function ApplicantsListContent() {
   const router = useRouter();
-  const { applicantCreate } = useCapabilities();
+  const { applicantCreate, applicantEdit } = useCapabilities();
+  const deepLinkSearch = useDeepLinkSearch();
   const { assignAnyone } = useApplicantAuthority();
   const { user } = useCurrentUser();
   const { data: countries } = useCountries();
@@ -110,7 +112,11 @@ function ApplicantsListContent() {
       // disabled (`docs/backend/applicants/FLOWS.md` "Create an applicant
       // directly"). The route it points at is gated to match.
       disableCreateButton={!applicantCreate}
+      // The bulk bar's Edit opens the edit route, which refuses a Lead Manager.
+      disableEditButton={!applicantEdit}
       disableDeleteButton
+      // A global-search "See all" lands here with its query; a seed, not a lock.
+      initialSearch={deepLinkSearch}
       pageSizes={[10, 20, 30, 50]}
       defaultPageSize={20}
       basePath="/admin/applicants"

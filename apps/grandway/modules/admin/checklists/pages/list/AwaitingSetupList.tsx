@@ -33,6 +33,8 @@ function AwaitingSetupListContent() {
       }}
       disableCreateButton
       disableReviewButton
+      disableEditButton
+      disableDeleteButton
       pageSizes={[10, 20, 50, 100]}
       defaultPageSize={20}
       mainComponent={ModalPaper}
