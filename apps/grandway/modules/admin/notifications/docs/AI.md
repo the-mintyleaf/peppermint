@@ -71,7 +71,7 @@ drawer, not a form. Do not add a create/edit form or a modal here.
 - `ApplicantAlertsPanel({ applicantId })` — `?applicant_id=`, no `status` (full
   history), wider than `RecordAlertsPanel` (which matches source rows only). Exported
   from the barrel; the applicants builder mounts it in place of the passport-id
-  `RecordAlertsPanel` on the Alerts tab.
+  `RecordAlertsPanel` in the workspace's Notes & activity tab (Alerts view).
 
 ## Data layer (module root)
 

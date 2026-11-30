@@ -144,8 +144,8 @@ label language.
 - **Cross-module imports use concrete files, never barrels** —
   `useCountries`/`Country` from `institutions/institutions.hooks`+`.types`,
   `listJourneys`/`journeyQueryKeys`/`ApplicantJourney` from
-  `applicant-journeys/applicantJourneys.{api,queryKeys,types}`, `useFilesList`/
-  `UploadedFile` from `uploaded-files/uploadedFiles.{hooks,types}`.
+  `applicant-journeys/applicantJourneys.{api,queryKeys,types}`, `useApplicantFiles`/
+  `UploadedFile`/`FileOwnerRef` from `uploaded-files/uploadedFiles.{hooks,types}`.
 
 ## State ownership
 
