@@ -101,7 +101,9 @@ export function JourneysTab({
     );
   }, [foreignApplicant, journeyId, section, offerId, router]);
 
-  if (list.isLoading) {
+  // A requested journey still being looked up (or on its way to its own
+  // applicant) shows the loader, not a flash of the default pick.
+  if (list.isLoading || lookup.isLoading || foreignApplicant) {
     return (
       <Center py="xl">
         <Loader size="sm" aria-label="Loading journeys" />
@@ -123,6 +125,14 @@ export function JourneysTab({
   const missing = Boolean(journeyId) && !requestedFound && lookup.isError;
   const selectedId =
     journeyId && requestedFound ? journeyId : defaultJourney(journeys);
+
+  const missingNotice = missing ? (
+    <Alert color="yellow" variant="light" p="xs">
+      <Text size="xs">
+        That journey isn&apos;t on this applicant&apos;s file.
+      </Text>
+    </Alert>
+  ) : null;
 
   const modals = (
     <>
@@ -151,6 +161,7 @@ export function JourneysTab({
   if (journeys.length === 0 && !requestedFound) {
     return (
       <Stack align="center" gap="sm" py="xl">
+        {missingNotice}
         <Text size="sm" c="dimmed">
           No journeys yet. Add this applicant&apos;s first study objective.
         </Text>
@@ -168,13 +179,7 @@ export function JourneysTab({
 
   return (
     <Stack gap="md">
-      {missing ? (
-        <Alert color="yellow" variant="light" p="xs">
-          <Text size="xs">
-            That journey isn&apos;t on this applicant&apos;s file.
-          </Text>
-        </Alert>
-      ) : null}
+      {missingNotice}
       <div className={classes.grid}>
         <div className={classes.rail}>
           <JourneyRail

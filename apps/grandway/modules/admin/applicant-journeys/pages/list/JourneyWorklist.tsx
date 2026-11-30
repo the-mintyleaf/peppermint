@@ -25,7 +25,7 @@ import { useCountryTabs } from "./JourneyWorklist.hooks";
 import { journeyWorkspaceHref } from "@/lib/applicantLinks";
 
 /**
- * `applicant` deep-links (`?applicant=<id>`) so `ApplicantJourneysPanel`'s
+ * `applicant` deep-links (`?applicant=<id>`) so the workspace `JourneysTab`'s
  * "View in worklist" link can send someone here pre-filtered to one person,
  * without being a column the user picks from this table — same
  * `forceFilters`-from-`useSearchParams` convention

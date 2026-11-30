@@ -22,7 +22,7 @@ import { useDebounce } from "@peppermint/utils";
 import { FormSection } from "@/components/FormSection";
 import { z } from "zod";
 // Concrete-file import, not the `applicants` barrel — that barrel's
-// `ApplicantDetail.tsx` pulls in this module's own `ApplicantJourneysPanel`,
+// `ApplicantDetail.tsx` pulls in the workspace `JourneysTab`,
 // which needs this form; importing the barrel here would close that cycle.
 import {
   useApplicantDetail,
@@ -147,7 +147,7 @@ export interface JourneyFormProps extends ModalFormComponentProps<
   /**
    * When provided, the applicant picker is hidden and the value is locked to
    * this id — for opening the form from a context that already knows the
-   * applicant. Used by `ApplicantJourneysPanel`'s "New journey" button on
+   * applicant. Used by the workspace `JourneysTab`'s "New journey" button on
    * Applicant Detail.
    */
   applicantId?: string;

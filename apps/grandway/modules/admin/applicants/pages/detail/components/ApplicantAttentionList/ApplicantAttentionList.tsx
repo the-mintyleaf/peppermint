@@ -51,7 +51,9 @@ export function ApplicantAttentionList({
           <Skeleton height={28} />
           <Skeleton height={28} />
         </Stack>
-      ) : next.actions.length === 0 && next.failedSources.length === 0 ? (
+      ) : next.actions.length === 0 &&
+        next.failedSources.length === 0 &&
+        !next.partialNote ? (
         <Text size="sm" c="dimmed">
           Nothing is waiting on this applicant.
         </Text>
@@ -91,6 +93,11 @@ export function ApplicantAttentionList({
           ))}
         </ProfileList>
       )}
+      {!archived && next.partialNote ? (
+        <Text size="xs" c="dimmed">
+          {next.partialNote}
+        </Text>
+      ) : null}
       {!archived && next.failedSources.length > 0 ? (
         <Group gap={6}>
           <Text size="xs" c="dimmed">
@@ -132,7 +139,7 @@ export function NextActionButton({
     );
   }
   if (next.isLoading) return <Skeleton height={30} width={180} radius="sm" />;
-  if (next.failedSources.length > 0) return null;
+  if (next.failedSources.length > 0 || next.partialNote) return null;
   return (
     <Text size="xs" c="dimmed">
       Nothing waiting

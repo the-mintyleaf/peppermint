@@ -14,7 +14,7 @@ import { AirplaneTakeoffIcon } from "@phosphor-icons/react/dist/csr/AirplaneTake
 import { WarningIcon } from "@phosphor-icons/react/dist/csr/Warning";
 // Concrete-file imports (not the `applicant-journeys` barrel) — the barrel's
 // `JourneyForm` imports the `applicants` barrel, so a barrel import here would
-// close a cross-module cycle. Same rule as `ApplicantJourneysPanel`.
+// close a cross-module cycle. Same rule as the workspace `JourneysTab`.
 import { listJourneys } from "@/modules/admin/applicant-journeys/applicantJourneys.api";
 import { useCreateJourney } from "@/modules/admin/applicant-journeys/applicantJourneys.hooks";
 import { journeyQueryKeys } from "@/modules/admin/applicant-journeys/applicantJourneys.queryKeys";

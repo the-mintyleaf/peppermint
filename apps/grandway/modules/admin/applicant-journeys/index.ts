@@ -1,7 +1,7 @@
 export { ModuleJourneyWorklist } from "./pages/list/JourneyWorklist";
 export { ModuleJourneyDetail } from "./pages/detail/JourneyDetail";
 
-// Public API for cross-module reuse. `ApplicantJourneysPanel` (in the
+// Public API for cross-module reuse. the workspace `JourneysTab` (in the
 // `applicants` module) imports these from their concrete files rather than
 // this barrel, to avoid a barrel-to-barrel import cycle with `applicants`
 // (whose barrel pulls in that panel) — this export list is for any other

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   Alert,
@@ -55,7 +55,7 @@ import {
 import { ApplicantAssigneeControl } from "./components/ApplicantAssigneeControl";
 import { FilesTab } from "./components/FilesTab";
 import { JourneysTab, NewJourneyModal } from "./components/JourneysTab";
-import { FOLLOW_UPS_ANCHOR, OverviewTab } from "./components/OverviewTab";
+import { OverviewTab } from "./components/OverviewTab";
 import { WorkspaceHeader } from "./components/WorkspaceHeader";
 
 /**
@@ -104,7 +104,7 @@ function ArchivedBanner({ applicant }: ArchivedBannerProps) {
 function getWorkspaceTabs(
   applicant: ApplicantDetailRecord,
   url: WorkspaceUrlState,
-  attention: ReactNode,
+  overview: { attention: ReactNode; scroll: boolean; onScrolled: () => void },
   files: { owners: FileOwnerRef[]; result: ApplicantFilesResult },
   canReadDocuments: boolean,
   journeyCount: number | undefined,
@@ -113,7 +113,14 @@ function getWorkspaceTabs(
     {
       value: "overview",
       label: "Overview",
-      panel: <OverviewTab applicant={applicant} attention={attention} />,
+      panel: (
+        <OverviewTab
+          applicant={applicant}
+          attention={overview.attention}
+          scrollToFollowUps={overview.scroll}
+          onScrolled={overview.onScrolled}
+        />
+      ),
     },
     {
       value: "journeys",
@@ -171,6 +178,8 @@ function ApplicantWorkspace({ applicant }: ApplicantWorkspaceProps) {
   const files = useApplicantFiles(fanOut ? owners : []);
   const next = useApplicantNextActions(applicant, files);
   const [creatingJourney, setCreatingJourney] = useState(false);
+  const [scrollToFollowUps, setScrollToFollowUps] = useState(false);
+  const clearScroll = useCallback(() => setScrollToFollowUps(false), []);
   const displayName = applicantDisplayName(applicant);
   const archived = applicant.status === "archived";
 
@@ -179,20 +188,26 @@ function ApplicantWorkspace({ applicant }: ApplicantWorkspaceProps) {
     if (target.kind === "link") url.set(target.state);
     else if (target.kind === "new-journey") setCreatingJourney(true);
     else {
-      url.set({ tab: "overview" });
-      // After the Overview tab has rendered the follow-ups block.
-      requestAnimationFrame(() =>
-        document
-          .getElementById(FOLLOW_UPS_ANCHOR)
-          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      );
+      if (url.tab !== "overview") url.set({ tab: "overview" });
+      // Overview scrolls once it has rendered the follow-ups block.
+      setScrollToFollowUps(true);
     }
   };
 
   const tabs = getWorkspaceTabs(
     applicant,
     url,
-    <ApplicantAttentionList next={next} archived={archived} onSelect={act} />,
+    {
+      attention: (
+        <ApplicantAttentionList
+          next={next}
+          archived={archived}
+          onSelect={act}
+        />
+      ),
+      scroll: scrollToFollowUps,
+      onScrolled: clearScroll,
+    },
     { owners, result: files },
     canReadDocuments,
     journeys.data?.meta.total,

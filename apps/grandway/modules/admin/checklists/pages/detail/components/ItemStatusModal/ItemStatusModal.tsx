@@ -60,9 +60,15 @@ export function ItemStatusModal({
     onClose();
   };
 
-  // `null` detaches: a saved file becomes an explicit `clear_evidence`, an
-  // unsaved pick is simply dropped. Picking a file always cancels a pending clear.
+  // `null` on a fresh pick undoes the pick (back to the saved file); `null` on
+  // the saved file itself becomes an explicit `clear_evidence`. Picking a file
+  // always cancels a pending clear.
   const handleEvidenceChange = (fileId: string | null) => {
+    if (fileId === null && evidenceFileId !== item.evidence_file) {
+      setEvidenceFileId(item.evidence_file);
+      setClearEvidence(false);
+      return;
+    }
     if (fileId === null && item.evidence_file) {
       setClearEvidence(true);
       return;

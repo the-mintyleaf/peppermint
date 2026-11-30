@@ -79,5 +79,7 @@ export interface ApplicantNextActionsResult {
   isLoading: boolean;
   /** Plain names of the sources that failed: "follow-ups", "offers" … */
   failedSources: string[];
+  /** Set when only part of the record could be checked (too many journeys). */
+  partialNote: string | null;
   retry: () => void;
 }

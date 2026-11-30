@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Box, Stack } from "@peppermint/ui";
 
 import { ProfileLayout, ProfileSidebar } from "@/components/profile";
@@ -25,8 +26,22 @@ export const FOLLOW_UPS_ANCHOR = "follow-ups";
  * and then: passport and family, education and tests. The sidebar keeps the
  * identity, numbers, contact, address and record facts.
  */
-export function OverviewTab({ applicant, attention }: OverviewTabProps) {
+export function OverviewTab({
+  applicant,
+  attention,
+  scrollToFollowUps,
+  onScrolled,
+}: OverviewTabProps) {
   const caps = useCapabilities();
+  // Runs after this tab has mounted, so the block exists even when the
+  // request came from another tab.
+  useEffect(() => {
+    if (!scrollToFollowUps) return;
+    document
+      .getElementById(FOLLOW_UPS_ANCHOR)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    onScrolled?.();
+  }, [scrollToFollowUps, onScrolled]);
   // Two requests (find the file, fetch its bytes), cached for the session; a
   // failure falls back to initials inside `ProfileSidebar`.
   const photograph = useApplicantPhotograph(applicant.id);

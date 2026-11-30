@@ -194,6 +194,10 @@ export function useApplicantNextActions(
   );
 
   const remindersOn = caps.reminders;
+  // Past the first page of journeys, files and work on older journeys go
+  // unchecked, so the file count would read as complete when it isn't.
+  const journeysTruncated =
+    (journeys.data?.meta.total ?? 0) > (journeys.data?.data.length ?? 0);
   const actions = useMemo(
     () =>
       deriveNextActions({
@@ -206,7 +210,10 @@ export function useApplicantNextActions(
           ? worklists.data.data.filter((w) => w.status === "active")
           : null,
         pendingFiles:
-          caps.fileReview && !files.isLoading && files.failedOwners.length === 0
+          caps.fileReview &&
+          !journeysTruncated &&
+          !files.isLoading &&
+          files.failedOwners.length === 0
             ? files.pending.length
             : null,
       }),
@@ -221,6 +228,7 @@ export function useApplicantNextActions(
       files.isLoading,
       files.failedOwners.length,
       files.pending.length,
+      journeysTruncated,
     ],
   );
 
@@ -240,6 +248,9 @@ export function useApplicantNextActions(
       journeys.isLoading ||
       worklists.isLoading,
     failedSources,
+    partialNote: journeysTruncated
+      ? `Only the ${journeys.data?.data.length ?? 0} most recent journeys are checked.`
+      : null,
     retry: () => {
       if (reminders.isError) void reminders.refetch();
       if (offers.isError) void offers.refetch();

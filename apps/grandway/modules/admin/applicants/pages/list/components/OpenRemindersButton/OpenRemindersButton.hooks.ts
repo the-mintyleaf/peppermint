@@ -23,7 +23,11 @@ export function useEscapeUnlessNested(opened: boolean, onClose: () => void) {
     if (!opened) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.isComposing) return;
+      // A control that used the key itself (an open select or date dropdown
+      // closing) keeps the drawer open.
+      if (event.defaultPrevented) return;
       const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('[aria-expanded="true"]')) return;
       const dialog = target?.closest('[role="dialog"]');
       const content = contentRef.current;
       if (dialog && !(content && dialog.contains(content))) return;

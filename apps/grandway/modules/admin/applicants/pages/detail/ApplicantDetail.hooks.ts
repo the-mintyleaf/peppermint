@@ -66,7 +66,13 @@ export function useWorkspaceUrlState(): WorkspaceUrlState {
 
   const set = useCallback(
     (change: WorkspaceLinkState) => {
-      const next = new URLSearchParams(params.toString());
+      // The live URL, not the render's params: a mutation's onSuccess may call
+      // this after the operator has moved to another tab or section.
+      const next = new URLSearchParams(
+        typeof window === "undefined"
+          ? params.toString()
+          : window.location.search,
+      );
       const write = (key: string, value: string | undefined) => {
         if (value) next.set(key, value);
         else next.delete(key);
