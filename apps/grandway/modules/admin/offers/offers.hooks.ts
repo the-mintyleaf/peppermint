@@ -2,12 +2,17 @@
 
 import { useQuery } from "@peppermint/ui";
 import { useAppMutation } from "@peppermint/admin";
+import type { QueryParams } from "@peppermint/admin";
+import { toOfferCreatePayload } from "./form/OfferCreateForm";
+import type { OfferCreateValues } from "./form/OfferCreateForm.types";
 import {
   changeConditionStatus,
   createCondition,
+  createOffer,
   fetchOfferHistory,
   getOffer,
   issueOffer,
+  listOffers,
   recordOfferDecision,
   updateCondition,
 } from "./offers.api";
@@ -24,6 +29,44 @@ import type {
   OfferDecisionPayload,
   OfferDetail,
 } from "./offers.types";
+
+/**
+ * `QueryParams` for one owner's offers, in the same shape `listOffers` and the
+ * worklist's `DataTableShell` use, so the key is `offerQueryKeys.list(params)`
+ * and every offer mutation's `lists()` invalidation refreshes it. `search` and
+ * `sort` are never forwarded by `toOfferServerParams` (the endpoint has
+ * neither); they are here only to keep the params shape uniform.
+ */
+function ownerOffersParams(
+  filters: Record<string, string>,
+  pageSize: number,
+): QueryParams {
+  return { page: 1, pageSize, search: "", sort: [], filters };
+}
+
+function useOffersList(params: QueryParams | null) {
+  return useQuery({
+    queryKey: params
+      ? offerQueryKeys.list(params)
+      : ["offers.offers", "list", "none"],
+    queryFn: () => listOffers(params as QueryParams),
+    enabled: params !== null,
+  });
+}
+
+/** One journey's offers (newest first), a single page of 50 — a journey rarely has more than a handful. */
+export function useJourneyOffers(journeyId: string | null) {
+  return useOffersList(
+    journeyId ? ownerOffersParams({ journey: journeyId }, 50) : null,
+  );
+}
+
+/** Every offer across an applicant's journeys, a single page of 100. */
+export function useApplicantOffers(applicantId: string | null) {
+  return useOffersList(
+    applicantId ? ownerOffersParams({ applicant: applicantId }, 100) : null,
+  );
+}
 
 /** Full detail for the detail page — always the real fetch, never the trimmed list row. */
 export function useOfferDetail(offerId: string | null) {
@@ -55,6 +98,21 @@ export function useOfferHistory(offerId: string | null) {
  */
 function invalidateKeysFor(offerId: string) {
   return [offerQueryKeys.lists(), offerQueryKeys.detail(offerId)];
+}
+
+/**
+ * `POST /offers/` from a host outside the worklist's `ModalTableShell` (the
+ * journey's Record offer panel). Takes the raw form values and maps them with
+ * the same `toOfferCreatePayload` the worklist uses. Returns the created
+ * detail so the host can open the new draft.
+ */
+export function useCreateOffer() {
+  return useAppMutation<OfferDetail, OfferCreateValues>({
+    mutationFn: (values) => createOffer(toOfferCreatePayload(values)),
+    successMessage: "Offer recorded as a draft.",
+    errorTitle: "Couldn't record offer",
+    invalidateKeys: [offerQueryKeys.lists()],
+  });
 }
 
 /** `POST /issue/` — draft → issued. Returns the fresh detail shape. */

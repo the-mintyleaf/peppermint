@@ -137,7 +137,7 @@ function OfferDetailContent() {
                   variant="outline"
                   color={STAGE_COLORS[offer.journey_stage]}
                   component={Link}
-                  href={`/admin/applicant-journeys/${offer.journey}`}
+                  href={`/admin/applicants/${offer.applicant_id}?tab=journeys&journey=${offer.journey}&section=offers&offer=${offer.id}`}
                   style={{ cursor: "pointer" }}
                 >
                   Journey: {STAGE_LABELS[offer.journey_stage]}
