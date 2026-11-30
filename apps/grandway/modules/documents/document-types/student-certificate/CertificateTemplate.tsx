@@ -5,6 +5,7 @@ import {
   type StudentCertificateData,
 } from "@/context/DocumentContext";
 import { TemplateStudentCertificate } from "@/components/templates/student-certificate";
+import { ContextEditor } from "../../components/TemplateRenderProvider";
 import { useCertificateSignatures } from "../../hooks/useCertificateSignatures";
 import {
   normalizeCertificateContent,
@@ -76,14 +77,17 @@ export function CertificateTemplate(props: DocumentTemplateProps) {
     selectedDirector,
   );
 
+  // The page gaps reach `PageGap` through the template context.
   return (
-    <DocumentContextProvider documentData={certData}>
-      <TemplateStudentCertificate
-        selectedInstructor={selectedInstructor}
-        selectedDirector={selectedDirector}
-        signatures={signatures}
-        overrideData={certData}
-      />
-    </DocumentContextProvider>
+    <ContextEditor.Provider state={{ headerProps: content.headerProps }}>
+      <DocumentContextProvider documentData={certData}>
+        <TemplateStudentCertificate
+          selectedInstructor={selectedInstructor}
+          selectedDirector={selectedDirector}
+          signatures={signatures}
+          overrideData={certData}
+        />
+      </DocumentContextProvider>
+    </ContextEditor.Provider>
   );
 }

@@ -117,8 +117,8 @@ export function HistorySidebar({ onClose }: HistorySidebarProps) {
     ? getDocumentTypeConfig(activeDocument.type).ConfigBar
     : undefined;
 
-  // Live preview: reflect a customization in the local cache only (used for instant feedback
-  // and for render-only tweaks like bank padding that are never saved).
+  // Live preview: reflect a customization in the local cache only, for instant feedback.
+  // A panel saves it through `handlePersist`.
   const handleUpdate = useCallback(
     (content: DocumentContent) => {
       if (activeDocument) {

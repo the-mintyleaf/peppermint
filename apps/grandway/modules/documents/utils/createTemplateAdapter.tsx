@@ -7,6 +7,7 @@ import type {
   DocumentTemplateProps,
 } from "../documents.types";
 import {
+  ContextEditor,
   TemplateRenderProvider,
   type TemplateContentShape,
 } from "../components/TemplateRenderProvider";
@@ -217,7 +218,15 @@ export function createCvTemplateAdapter(
       },
     };
 
-    return <Component data={data} />;
+    // The CV templates take `data`, not the template context — except for the
+    // page gaps, which `PageGap` reads from the context like every other page.
+    return (
+      <ContextEditor.Provider
+        state={{ headerProps: (content as TemplateContentShape).headerProps }}
+      >
+        <Component data={data} />
+      </ContextEditor.Provider>
+    );
   };
 }
 

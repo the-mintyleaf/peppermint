@@ -27,7 +27,14 @@ export interface EditorState {
   // (e.g. bank statement rows). Typing each would require editing the templates.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   details: Record<string, any>;
+  /** `headerProps` over the letterhead defaults — what the older templates read. */
   headerProps: EditorHeaderProps;
+  /**
+   * `headerProps` exactly as the document stores them, no defaults. `PageGap`
+   * reads these with its own family's defaults (`utils/pageLayout.ts`), so a
+   * certificate or CV is not given the letterhead's 1in.
+   */
+  storedHeaderProps: Partial<EditorHeaderProps>;
 }
 
 interface EditorContextValue {
@@ -43,6 +50,7 @@ const defaultState: EditorState = {
     enable: false,
     enableLine: false,
   },
+  storedHeaderProps: {},
 };
 
 export const Context = createContext<EditorContextValue>({
@@ -54,7 +62,9 @@ function Provider({
   state,
   children,
 }: {
-  state?: Partial<EditorState>;
+  state?: Partial<Omit<EditorState, "headerProps">> & {
+    headerProps?: Partial<EditorHeaderProps>;
+  };
   children: ReactNode;
 }) {
   const mergedState: EditorState = {
@@ -62,6 +72,7 @@ function Provider({
     ...state,
     details: { ...defaultState.details, ...state?.details },
     headerProps: { ...defaultState.headerProps, ...state?.headerProps },
+    storedHeaderProps: { ...state?.headerProps },
   };
 
   return (

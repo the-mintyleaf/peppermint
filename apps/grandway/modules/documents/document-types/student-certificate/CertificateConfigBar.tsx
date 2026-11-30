@@ -1,10 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, List, Stack, Select, DateInput, Text } from "@peppermint/ui";
+import {
+  Alert,
+  DateInput,
+  Divider,
+  List,
+  Select,
+  Stack,
+  Text,
+} from "@peppermint/ui";
 import { getApiErrorMessage } from "@/lib/authErrorMessages";
 import { useDraftSignatoryCount } from "./useDraftSignatoryCount";
+import { PageLayoutControls } from "../../components/PageLayoutControls";
 import { useDocumentEditor } from "../../context";
+import { FULL_PAGE_GAPS } from "../../utils/pageLayout";
 import { certificateSignatureOptions } from "./certificateSignatureOptions";
 import {
   normalizeCertificateContent,
@@ -107,8 +117,14 @@ export function CertificateConfigBar({
     saving.then(
       () => setRefusal(null),
       (error: unknown) => {
-        // Only undo the preview of the document this change was made on.
-        if (saved && docIdRef.current === savedFor) onUpdateRef.current(saved);
+        // Only undo the preview of the document this change was made on — and
+        // not the page gaps, which the page-layout control saves on its own.
+        if (saved && docIdRef.current === savedFor) {
+          onUpdateRef.current({
+            ...saved,
+            headerProps: contentRef.current.headerProps,
+          });
+        }
         setRefusal(toRefusal(error));
       },
     );
@@ -200,6 +216,14 @@ export function CertificateConfigBar({
         onChange={(v) => handleChange({ study_type: v === "1" ? 1 : 0 })}
         disabled={disabled}
         styles={inputStyles}
+      />
+      <Divider />
+      <PageLayoutControls
+        document={doc}
+        onUpdate={onUpdate}
+        onPersist={onPersist}
+        disabled={disabled}
+        defaults={FULL_PAGE_GAPS}
       />
     </Stack>
   );

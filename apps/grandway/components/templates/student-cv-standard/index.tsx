@@ -3,6 +3,8 @@
 import React from "react";
 import { Box, Image, Paper, Stack, Table, Text, Title } from "@peppermint/ui";
 import type { CvContent } from "@/modules/documents/documents.types";
+import { PageGap } from "@/components/templates/PageGap";
+import { FULL_PAGE_GAPS } from "@/modules/documents/utils/pageLayout";
 
 type Data = CvContent & Record<string, unknown>;
 
@@ -72,6 +74,7 @@ export function TemplateStudentCVStandard({
         fontFamily: FONT,
       }}
     >
+      <PageGap position="top" defaults={FULL_PAGE_GAPS} />
       {/* Header — the applicant's photograph sits at the top right, passport
           style, without pulling the centred name block off centre. */}
       <Box pos="relative">
@@ -296,6 +299,7 @@ export function TemplateStudentCVStandard({
         I attest that all the information presented in this document is accurate
         and complete to the best of my understanding and belief.
       </Text>
+      <PageGap position="bottom" defaults={FULL_PAGE_GAPS} />
     </Paper>
   );
 }

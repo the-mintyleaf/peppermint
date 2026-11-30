@@ -292,8 +292,8 @@ export function DocumentEditorProvider({
     [updateContentAsync, canEdit],
   );
 
-  // Render-only content update (bank Customizations panel): reflect in the local cache so the
-  // preview/print pick it up, but never persist.
+  // Render-only content update (a Customizations panel's live preview): reflect in the local
+  // cache so the preview/print pick it up. The panel saves through `saveDocumentContent`.
   const updateDocumentContentLocal = useCallback(
     (documentId: string, content: DocumentContent) => {
       const doc = documentsRef.current.find((d) => d.id === documentId);

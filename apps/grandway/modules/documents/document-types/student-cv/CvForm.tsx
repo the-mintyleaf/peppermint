@@ -7,11 +7,14 @@ import type { DocumentFormProps, CvContent } from "../../documents.types";
 export function CvForm({
   applicantId,
   studentFullData,
+  initialContent,
   onSubmit,
   isLoading,
 }: DocumentFormProps) {
   const handleCreate = () => {
+    // Keep every saved key the form does not own (the page gaps among them).
     const content: CvContent = {
+      ...(initialContent as CvContent | undefined),
       summary: studentFullData?.summary ?? "",
       skills: studentFullData?.skills ?? "",
       experience: studentFullData?.experience ?? "",
