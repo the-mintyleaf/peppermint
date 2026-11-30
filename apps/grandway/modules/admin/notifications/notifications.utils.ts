@@ -7,6 +7,7 @@ import type {
   Notification,
   NotificationCategory,
 } from "./notifications.types";
+import { journeyWorkspaceHref } from "@/lib/applicantLinks";
 
 /** ISO datetime → readable local string, `—` when null (created_at has no BS sibling — §3). */
 export function formatDateTime(value: string | null | undefined): string {
@@ -259,7 +260,11 @@ export function resolveNotificationLink(
       return `/admin/files/${id}`;
     case "journey_stage_changed":
     case "journey_closed":
-      return `/admin/applicant-journeys/${id}`;
+      // Straight into the applicant's workspace when the alert names the
+      // applicant; otherwise the journey route, which forwards there.
+      return applicantId
+        ? journeyWorkspaceHref(applicantId, id)
+        : `/admin/applicant-journeys/${id}`;
     case "missing_documents":
       return `/admin/checklists/${id}`;
     case "assignment_received":

@@ -15,13 +15,19 @@ import type { ProfileTabsProps } from "./ProfileTabs.types";
  * decoration a tab earns, because it carries information the label cannot.
  * `ProfileTab` deliberately has no `icon` field so this cannot drift back.
  */
-export function ProfileTabs({ tabs, defaultValue }: ProfileTabsProps) {
+export function ProfileTabs({
+  tabs,
+  defaultValue,
+  value,
+  onChange,
+}: ProfileTabsProps) {
+  // Controlled when the host owns the open tab (a workspace keeps it in the URL).
+  const control =
+    value !== undefined
+      ? { value, onChange: (next: string | null) => next && onChange?.(next) }
+      : { defaultValue: defaultValue ?? tabs[0]?.value };
   return (
-    <Tabs
-      color="blue"
-      defaultValue={defaultValue ?? tabs[0]?.value}
-      keepMounted={false}
-    >
+    <Tabs color="blue" {...control} keepMounted={false}>
       <Tabs.List>
         {tabs.map((tab) => (
           <Tabs.Tab

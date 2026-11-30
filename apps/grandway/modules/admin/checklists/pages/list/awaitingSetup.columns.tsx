@@ -9,6 +9,7 @@ import { GlobeIcon } from "@phosphor-icons/react/dist/csr/Globe";
 import { MapTrifoldIcon } from "@phosphor-icons/react/dist/csr/MapTrifold";
 import { CalendarBlankIcon } from "@phosphor-icons/react/dist/csr/CalendarBlank";
 import type { JourneyAwaitingChecklist } from "../../checklists.types";
+import { journeyWorkspaceHref } from "@/lib/applicantLinks";
 
 /**
  * Read-only guidance, not actionable — no create/edit here (§7). Each row's
@@ -59,7 +60,7 @@ export const AWAITING_SETUP_COLUMNS: DataTableShellColumn<JourneyAwaitingCheckli
         <Text
           size="xs"
           component={Link}
-          href={`/admin/applicant-journeys/${row.id}`}
+          href={journeyWorkspaceHref(row.applicant.id, row.id)}
         >
           View journey
         </Text>

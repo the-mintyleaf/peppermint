@@ -22,6 +22,7 @@ import type { ApplicantJourney } from "../../applicantJourneys.types";
 import type { JourneyFormProps, JourneyFormValues } from "../../form";
 import { getJourneysColumns } from "./journeys.columns";
 import { useCountryTabs } from "./JourneyWorklist.hooks";
+import { journeyWorkspaceHref } from "@/lib/applicantLinks";
 
 /**
  * `applicant` deep-links (`?applicant=<id>`) so `ApplicantJourneysPanel`'s
@@ -89,7 +90,7 @@ function JourneyWorklistContent() {
 
   const columns = getJourneysColumns({
     onViewDetails: (journey) =>
-      router.push(`/admin/applicant-journeys/${journey.id}`),
+      router.push(journeyWorkspaceHref(journey.applicant.id, journey.id)),
   });
 
   return (

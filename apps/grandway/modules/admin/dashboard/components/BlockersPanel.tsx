@@ -32,6 +32,7 @@ import { PanelCard } from "./PanelCard";
 import { PreviewList } from "./PreviewList";
 import { SectionState } from "./SectionState";
 import type { BlockersPanelProps } from "./BlockersPanel.types";
+import { journeyWorkspaceHref } from "@/lib/applicantLinks";
 
 function BlockedChecklistItemRowView({ row }: { row: ChecklistItemRow }) {
   return (
@@ -86,7 +87,7 @@ function JourneyWithoutChecklistRowView({ row }: { row: JourneyRow }) {
         </Badge>
         <Button
           component={Link}
-          href={`/admin/applicant-journeys/${row.id}`}
+          href={journeyWorkspaceHref(row.applicant_id, row.id, "worklist")}
           size="compact-xs"
           variant="default"
         >
