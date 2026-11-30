@@ -3,6 +3,11 @@ import type { ChecklistItem, ItemStatus } from "../../../../checklists.types";
 export interface ItemStatusModalProps {
   checklistId: string;
   applicantId: string;
+  /**
+   * The checklist's journey (`Checklist.journey`). Its files are offered as
+   * evidence beside the applicant's; `null` offers the applicant's only.
+   */
+  journeyId: string | null;
   item: ChecklistItem;
   opened: boolean;
   onClose: () => void;

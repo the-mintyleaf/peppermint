@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@peppermint/ui";
+import { queryOptions, useQueries, useQuery } from "@peppermint/ui";
 import { useAppMutation } from "@peppermint/admin";
 import {
   archiveFile,
@@ -19,8 +19,11 @@ import {
   fileVersionsKey,
 } from "./uploadedFiles.queryKeys";
 import type {
+  ApplicantFilesResult,
   ArchiveFilePayload,
+  FileOwnerRef,
   FileOwnerScope,
+  PendingOwnedFile,
   RestoreFilePayload,
   UpdateFilePayload,
   UploadedFile,
@@ -28,13 +31,21 @@ import type {
 } from "./uploadedFiles.types";
 
 /**
- * Every files panel in the product — `FilesPanel`'s own data hook, modelled on
- * `audit/_shared/useEntityAuditTrail.ts`'s "scoped list embedded in another
- * screen" pattern. Requests a generous single page (a panel shows a record's
- * files, not a paginated browser); disabled until a real owner id is present.
+ * The one owner-scoped files list request — `FilesPanel`'s (via `useFilesList`)
+ * and every fan-out over several owners (`useApplicantFiles`). Both build their
+ * query from here, so the keys are identical and a panel mounted below a
+ * fan-out reads the same cache entry instead of refetching.
+ *
+ * Loads ONE page of 100 (a panel shows a record's files, not a paginated
+ * browser). `data.data.length` is therefore "files on the first page", not a
+ * total — `data.meta.total` is the real count when an owner has more than 100.
+ * Disabled until a real owner id is present.
  */
-export function useFilesList(scope: FileOwnerScope, isArchived = false) {
-  return useQuery({
+export function filesListQueryOptions(
+  scope: FileOwnerScope,
+  isArchived = false,
+) {
+  return queryOptions({
     queryKey: filesListKey(scope, isArchived),
     queryFn: () =>
       listFiles({
@@ -46,6 +57,71 @@ export function useFilesList(scope: FileOwnerScope, isArchived = false) {
       }),
     enabled: Object.values(scope).some(Boolean),
   });
+}
+
+/**
+ * Every files panel in the product — `FilesPanel`'s own data hook, modelled on
+ * `audit/_shared/useEntityAuditTrail.ts`'s "scoped list embedded in another
+ * screen" pattern. See `filesListQueryOptions` for the request (one page of 100).
+ */
+export function useFilesList(scope: FileOwnerScope, isArchived = false) {
+  return useQuery(filesListQueryOptions(scope, isArchived));
+}
+
+/**
+ * Non-archived files for several owners at once (an applicant, its journeys,
+ * its offers), one `filesListQueryOptions` request per owner — the same cache
+ * entries each owner's `FilesPanel` reads.
+ *
+ * Each owner contributes at most its first page of 100 files (see
+ * `filesListQueryOptions`), so `byOwner` lengths and `pending` are counts of
+ * what was loaded, not server totals. A failed owner is reported in
+ * `failedOwners` rather than silently counted as empty.
+ */
+export function useApplicantFiles(
+  owners: FileOwnerRef[],
+): ApplicantFilesResult {
+  const results = useQueries({
+    queries: owners.map((owner) => filesListQueryOptions(owner.scope)),
+  });
+
+  const byOwner = new Map<string, UploadedFile[]>();
+  const pending: PendingOwnedFile[] = [];
+  const failedOwners: FileOwnerRef[] = [];
+
+  owners.forEach((owner, index) => {
+    const result = results[index];
+    if (result.isError) failedOwners.push(owner);
+    if (!result.data) return;
+    const files = result.data.data;
+    byOwner.set(owner.key, files);
+    for (const file of files) {
+      if (isAwaitingReview(file)) {
+        pending.push({ ...file, ownerKey: owner.key, ownerLabel: owner.label });
+      }
+    }
+  });
+
+  return {
+    byOwner,
+    pending,
+    isLoading: results.some((result) => result.isLoading),
+    failedOwners,
+    refetchFailed: () => {
+      for (const result of results) {
+        if (result.isError) void result.refetch();
+      }
+    },
+  };
+}
+
+/** Current, non-archived, and still waiting on a reviewer's verdict. */
+function isAwaitingReview(file: UploadedFile): boolean {
+  return (
+    file.is_current &&
+    !file.is_archived &&
+    file.verification_status === "pending"
+  );
 }
 
 /** Full detail for the File Detail route — always the real fetch. */

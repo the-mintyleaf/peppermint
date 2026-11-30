@@ -106,7 +106,7 @@ label language.
 | Checklist edit form (mutable subset)   | form/ChecklistEditForm.tsx (diffs changed fields only)                                                |
 | Safety-net view                        | pages/list/AwaitingSetupList.tsx + awaitingSetup.columns.tsx                                          |
 | Checklist detail (lifecycle + items)   | pages/detail/ChecklistDetail.tsx                                                                      |
-| Item status transitions + evidence     | pages/detail/components/{ItemStatusModal,EvidencePickerModal}                                         |
+| Item status transitions + evidence     | pages/detail/components/{ItemStatusModal,EvidencePickerField}                                         |
 | Add/edit a one-off checklist item      | pages/detail/components/{AddChecklistItemModal,EditChecklistItemModal}                                |
 | DTO shapes / API / keys / hooks        | checklists.{types,api,queryKeys,hooks}.ts                                                             |
 
@@ -129,9 +129,12 @@ label language.
 - **`status_note` is required up front**, not discovered by a 400 — the note
   field is marked required in `ItemStatusModal` the moment `waived`/`blocked`
   is selected.
-- **Evidence picker is pre-scoped to the checklist's own applicant**
-  (`useFilesList({ applicant })`) so `CHECKLISTS_EVIDENCE_NOT_ALLOWED` can
-  never be produced from this module's own UI.
+- **Evidence is picked inline, scoped to the checklist's journey and its
+  applicant.** `EvidencePickerField` (inside `ItemStatusModal`, no second
+  dialog) lists "This applicant" and "This journey" files via uploaded-files'
+  `useApplicantFiles` — the owners the contract accepts — so
+  `CHECKLISTS_EVIDENCE_NOT_ALLOWED` can never be produced from this module's
+  own UI. `ChecklistItemsList` passes `checklist.journey` as `journeyId`.
 - **Restore is not a reopen.** Restoring an archived checklist returns it to
   `status_before_archive`, which may be `draft` — the UI copy says so
   explicitly rather than implying "active again."
