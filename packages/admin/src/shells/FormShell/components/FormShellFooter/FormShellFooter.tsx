@@ -14,6 +14,7 @@ export function FormShellFooter({
   onStepBack,
   onStepNext,
   onCancel,
+  submitLabel = "Submit",
 }: FormShellFooterProps) {
   const { current, isLoading, handleSubmit, handleStepNext, handleStepBack } =
     useFormControls();
@@ -73,7 +74,7 @@ export function FormShellFooter({
               onClick={handleSubmit}
               loading={isLoading}
             >
-              Submit
+              {submitLabel}
             </Button>
           )}
         </Group>

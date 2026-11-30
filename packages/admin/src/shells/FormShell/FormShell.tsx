@@ -30,6 +30,7 @@ export function FormShell({
   onStepBack,
   onStepNext,
   onCancel,
+  submitLabel,
   iconActive,
   iconComplete,
   iconIncomplete,
@@ -97,6 +98,7 @@ export function FormShell({
             onStepBack={onStepBack}
             onStepNext={onStepNext}
             onCancel={onCancel}
+            submitLabel={submitLabel}
           />
         </Container>
       </Box>
