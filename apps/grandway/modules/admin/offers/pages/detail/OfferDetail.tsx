@@ -25,6 +25,7 @@ import {
   STAGE_LABELS,
 } from "@/modules/admin/applicant-journeys/applicantJourneys.labels";
 import { RecordAlertsPanel } from "@/modules/admin/notifications/_shared/RecordAlertsPanel";
+import { applicantWorkspaceHref } from "@/lib/applicantLinks";
 import { ApplicantPhoto } from "@/modules/admin/applicants/photograph";
 import { FilesPanel } from "@/modules/admin/uploaded-files/_shared/FilesPanel";
 import { useOfferDetail } from "../../offers.hooks";
@@ -137,7 +138,11 @@ function OfferDetailContent() {
                   variant="outline"
                   color={STAGE_COLORS[offer.journey_stage]}
                   component={Link}
-                  href={`/admin/applicants/${offer.applicant_id}?tab=journeys&journey=${offer.journey}&section=offers&offer=${offer.id}`}
+                  href={applicantWorkspaceHref(offer.applicant_id, {
+                    tab: "journeys",
+                    journey: offer.journey,
+                    offer: offer.id,
+                  })}
                   style={{ cursor: "pointer" }}
                 >
                   Journey: {STAGE_LABELS[offer.journey_stage]}

@@ -9,10 +9,12 @@ import {
   ScrollArea,
   Stack,
   Text,
+  dayjs,
 } from "@peppermint/ui";
 import { PaperclipIcon } from "@phosphor-icons/react/dist/csr/Paperclip";
 // Concrete-file imports, never the uploaded-files barrel — cycle-safe (dispatch-brief precedent).
 import { useApplicantFiles } from "@/modules/admin/uploaded-files/uploadedFiles.hooks";
+import { FILE_CATEGORY_LABELS } from "@/modules/admin/uploaded-files/uploadedFiles.labels";
 import type { FileOwnerRef } from "@/modules/admin/uploaded-files/uploadedFiles.types";
 import type {
   EvidencePickerFieldProps,
@@ -88,14 +90,17 @@ export function EvidencePickerField({
             </Group>
           ) : (
             <Stack gap="sm" pr="xs">
-              {owners.map((owner) => (
-                <OwnerSection
-                  key={owner.key}
-                  owner={owner}
-                  files={byOwner.get(owner.key)}
-                  failed={failedOwners.includes(owner)}
-                />
-              ))}
+              {/* With nothing anywhere, one sentence below says so instead. */}
+              {(listsComplete && listed.length === 0 ? [] : owners).map(
+                (owner) => (
+                  <OwnerSection
+                    key={owner.key}
+                    owner={owner}
+                    files={byOwner.get(owner.key)}
+                    failed={failedOwners.includes(owner)}
+                  />
+                ),
+              )}
             </Stack>
           )}
         </ScrollArea.Autosize>
@@ -167,6 +172,7 @@ function OwnerSection({ owner, files, failed }: OwnerSectionProps) {
             key={file.id}
             value={file.id}
             label={`${file.original_filename} (v${file.version_number})`}
+            description={`${FILE_CATEGORY_LABELS[file.category]} · uploaded ${dayjs(file.created_at).format("MMM D, YYYY")}`}
           />
         ))
       )}

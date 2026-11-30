@@ -118,7 +118,15 @@ export function ItemStatusModal({
 
         <Textarea
           label={needsNote ? "Note" : "Note (optional)"}
-          placeholder="Why is this item being waived or blocked?"
+          placeholder={
+            needsNote
+              ? "Why is this item being waived or blocked?"
+              : "Anything worth recording"
+          }
+          // Says why Update status waits, without an error before anyone typed.
+          description={
+            needsNote ? "Needed to waive or block an item" : undefined
+          }
           autosize
           minRows={2}
           required={needsNote}

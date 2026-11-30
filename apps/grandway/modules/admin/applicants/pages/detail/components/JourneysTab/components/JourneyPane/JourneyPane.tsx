@@ -125,7 +125,7 @@ export function JourneyPane({
             leftSection={<PencilSimpleIcon size={14} aria-hidden />}
             onClick={() => onEdit(journey.id)}
           >
-            Edit
+            Edit journey
           </Button>
         </Group>
       </Group>

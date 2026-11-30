@@ -1,0 +1,17 @@
+/* A whole attention row is one button: it needs the hover and focus a link row has. */
+.row {
+  display: block;
+  width: 100%;
+  border-radius: var(--mantine-radius-sm);
+  padding: 2px 4px;
+  margin: -2px -4px;
+}
+
+.row:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}

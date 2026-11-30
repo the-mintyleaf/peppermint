@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Center, Loader, Stack, Text } from "@peppermint/ui";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 
 import { QueryErrorState } from "@/components/QueryErrorState";
 import { applicantWorkspaceHref } from "@/lib/applicantLinks";
+import { getApiError } from "@/lib/authErrorMessages";
 import {
   useJourneyDetail,
   useJourneyList,
@@ -54,6 +55,7 @@ export function JourneysTab({
 }: JourneysTabProps) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const paneRef = useRef<HTMLDivElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [recordingFor, setRecordingFor] = useState<ApplicantJourney | null>(
     null,
@@ -122,7 +124,20 @@ export function JourneysTab({
 
   const requestedFound =
     inList || (lookup.data?.applicant.id === applicant.id && !!lookup.data);
-  const missing = Boolean(journeyId) && !requestedFound && lookup.isError;
+  // Only a real "no such journey" says so; any other failure offers a retry.
+  const lookupNotFound =
+    lookup.isError &&
+    getApiError(lookup.error).code === "JOURNEYS_JOURNEY_NOT_FOUND";
+  const missing = Boolean(journeyId) && !requestedFound && lookupNotFound;
+  if (journeyId && !requestedFound && lookup.isError && !lookupNotFound) {
+    return (
+      <QueryErrorState
+        message="Couldn't open that journey."
+        onRetry={() => lookup.refetch()}
+        isRetrying={lookup.isRefetching}
+      />
+    );
+  }
   const selectedId =
     journeyId && requestedFound ? journeyId : defaultJourney(journeys);
 
@@ -189,12 +204,18 @@ export function JourneysTab({
             awaitingReply={awaitingReply}
             selectedId={selectedId}
             truncated={truncated}
-            onSelect={(id) => onChange({ journey: id })}
+            onSelect={(id) => {
+              onChange({ journey: id });
+              // Stacked (narrow) or scrolled away, the pane may be out of view.
+              requestAnimationFrame(() =>
+                paneRef.current?.scrollIntoView({ block: "nearest" }),
+              );
+            }}
             onCreate={() => setCreating(true)}
           />
         </div>
         <div className={classes.divider} aria-hidden />
-        <div className={classes.pane}>
+        <div className={classes.pane} ref={paneRef}>
           {selectedId ? (
             <JourneyPane
               key={selectedId}

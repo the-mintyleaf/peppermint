@@ -114,25 +114,41 @@ export function useWorkspaceUrlState(): WorkspaceUrlState {
   };
 }
 
-/** One file owner per journey, labelled by destination, for the Files tab. */
+type JourneyOwnerSource = {
+  id: string;
+  target_country: string;
+  target_institution_name: string;
+  preferred_intake: string;
+};
+type OfferOwnerSource = {
+  id: string;
+  institution_name: string;
+  program_title: string;
+};
+
+/**
+ * One file owner per journey, labelled by destination plus the institution or
+ * intake, so two journeys to one country can be told apart.
+ */
 export function journeyFileOwners(
-  journeys: { id: string; target_country: string }[],
+  journeys: JourneyOwnerSource[],
 ): FileOwnerRef[] {
-  return journeys.map((journey) => ({
-    key: `journey:${journey.id}`,
-    scope: { journey: journey.id },
-    label: `${journey.target_country || "Undecided"} journey`,
-  }));
+  return journeys.map((journey) => {
+    const extra = journey.target_institution_name || journey.preferred_intake;
+    return {
+      key: `journey:${journey.id}`,
+      scope: { journey: journey.id },
+      label: `${journey.target_country || "Undecided"} journey${extra ? ` · ${extra}` : ""}`,
+    };
+  });
 }
 
-/** One file owner per offer, labelled by institution. */
-export function offerFileOwners(
-  offers: { id: string; institution_name: string }[],
-): FileOwnerRef[] {
+/** One file owner per offer, labelled by institution and program. */
+export function offerFileOwners(offers: OfferOwnerSource[]): FileOwnerRef[] {
   return offers.map((offer) => ({
     key: `offer:${offer.id}`,
     scope: { offer: offer.id },
-    label: `Offer: ${offer.institution_name || "Unnamed"}`,
+    label: `Offer: ${offer.institution_name || "Unnamed"}${offer.program_title ? ` · ${offer.program_title}` : ""}`,
   }));
 }
 
@@ -142,7 +158,7 @@ export function offerFileOwners(
  */
 export function useWorkspaceFileOwners(
   applicantId: string,
-  offers: { id: string; institution_name: string }[] | undefined,
+  offers: OfferOwnerSource[] | undefined,
 ): FileOwnerRef[] {
   const journeys = useJourneyList(applicantJourneysListParams(applicantId));
   const journeyRows = journeys.data?.data;

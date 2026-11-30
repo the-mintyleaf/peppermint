@@ -26,7 +26,7 @@ import type {
 /** At most this many follow-up rows; the rest are one "+n more" row. */
 const MAX_REMINDER_ROWS = 3;
 
-const shortDate = (iso: string) => dayjs(iso).format("D MMM");
+const shortDate = (iso: string) => dayjs(iso).format("MMM D, YYYY");
 const oneLine = (text: string) => {
   const line = text.split("\n")[0].trim();
   return line.length > 60 ? `${line.slice(0, 57)}…` : line;
@@ -52,9 +52,10 @@ function reminderActions(
   if (due.length > MAX_REMINDER_ROWS) {
     rows.push({
       kind: "reminder_due",
-      label: `${due.length - MAX_REMINDER_ROWS} more follow-ups due`,
+      label: `${due.length - MAX_REMINDER_ROWS} more reminders due`,
       tone: "gray",
       target: { kind: "follow-ups" },
+      count: due.length - MAX_REMINDER_ROWS,
     });
   }
   return rows;
@@ -233,7 +234,7 @@ export function useApplicantNextActions(
   );
 
   const failedSources = [
-    remindersOn && reminders.isError ? "follow-ups" : null,
+    remindersOn && reminders.isError ? "reminders" : null,
     offers.isError ? "offers" : null,
     journeys.isError ? "journeys" : null,
     worklists.isError ? "worklists" : null,

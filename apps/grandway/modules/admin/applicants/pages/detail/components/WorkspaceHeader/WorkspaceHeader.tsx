@@ -37,24 +37,24 @@ export function WorkspaceHeader({
         <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
           <ApplicantPhoto applicantId={applicant.id} name={name} size={40} />
           <Stack gap={0} style={{ minWidth: 0 }}>
-            <Title order={2} size="h4" lineClamp={1}>
+            <Title order={1} size="h4" lineClamp={1}>
               {name}
             </Title>
-            <Text size="xs" c="dimmed" lineClamp={1}>
-              {facts || "No contact details yet"}
+            <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+              <Text size="xs" c="dimmed" truncate>
+                {facts || "No contact details yet"}
+              </Text>
               {applicant.originating_lead_id ? (
-                <>
-                  {facts ? " · " : ""}
-                  <Anchor
-                    size="xs"
-                    component={Link}
-                    href={`/admin/lead-management?lead=${applicant.originating_lead_id}`}
-                  >
-                    From a lead
-                  </Anchor>
-                </>
+                <Anchor
+                  size="xs"
+                  component={Link}
+                  href={`/admin/lead-management?lead=${applicant.originating_lead_id}`}
+                  style={{ flex: "none" }}
+                >
+                  From a lead
+                </Anchor>
               ) : null}
-            </Text>
+            </Group>
           </Stack>
         </Group>
         <Group gap="xs" wrap="wrap">

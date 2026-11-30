@@ -36,6 +36,19 @@
   }
 }
 
+/* Bounded, so picking a journey never leaves the pane far below or out of view. */
+.railScroll {
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 62em) {
+  .railScroll {
+    max-height: calc(100vh - 320px);
+  }
+}
+
 .railList {
   list-style: none;
   margin: 0;
@@ -60,6 +73,8 @@
 
 .railItem[aria-current="true"] {
   background: var(--mantine-primary-color-light);
+  /* Not tint alone: a bar marks the open journey too. */
+  box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
 }
 
 .railItem:focus-visible {

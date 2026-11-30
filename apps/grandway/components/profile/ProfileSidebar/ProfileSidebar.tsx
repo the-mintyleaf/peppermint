@@ -30,44 +30,47 @@ export function ProfileSidebar({
   avatarLoading = false,
   fields,
   actions,
+  hideIdentity = false,
 }: ProfileSidebarProps) {
   return (
     <Stack gap="md" p="md">
-      <Stack align="center" gap="sm">
-        {avatarLoading ? (
-          <Skeleton height={72} width={72} circle />
-        ) : (
-          <Avatar
-            src={avatarSrc}
-            alt={avatarSrc ? `Photograph of ${name}` : undefined}
-            size={72}
-            radius="xl"
-            color="blue"
-          >
-            {initials(avatarLabel ?? name)}
-          </Avatar>
-        )}
-        <Stack align="center" gap={6}>
-          <Title
-            order={2}
-            size="h3"
-            ta="center"
-            style={{ overflowWrap: "anywhere" }}
-          >
-            {name}
-          </Title>
-          {subtitle ? (
-            <Text size="sm" c="dimmed" ta="center">
-              {subtitle}
-            </Text>
-          ) : null}
-          {status}
+      {hideIdentity ? null : (
+        <Stack align="center" gap="sm">
+          {avatarLoading ? (
+            <Skeleton height={72} width={72} circle />
+          ) : (
+            <Avatar
+              src={avatarSrc}
+              alt={avatarSrc ? `Photograph of ${name}` : undefined}
+              size={72}
+              radius="xl"
+              color="blue"
+            >
+              {initials(avatarLabel ?? name)}
+            </Avatar>
+          )}
+          <Stack align="center" gap={6}>
+            <Title
+              order={2}
+              size="h3"
+              ta="center"
+              style={{ overflowWrap: "anywhere" }}
+            >
+              {name}
+            </Title>
+            {subtitle ? (
+              <Text size="sm" c="dimmed" ta="center">
+                {subtitle}
+              </Text>
+            ) : null}
+            {status}
+          </Stack>
         </Stack>
-      </Stack>
+      )}
 
       {fields ? (
         <>
-          <Divider />
+          {hideIdentity ? null : <Divider />}
           <Stack gap="sm">{fields}</Stack>
         </>
       ) : null}

@@ -21,6 +21,8 @@ export interface ProfileSidebarProps {
   avatarLoading?: boolean;
   /** The property list — a stack of `ProfileField`s. */
   fields?: ReactNode;
+  /** Leave out the avatar and name when the page already shows them above. */
+  hideIdentity?: boolean;
   /** Docked at the card's foot — the primary and lifecycle actions. */
   actions?: ReactNode;
 }

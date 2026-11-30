@@ -169,6 +169,7 @@ function getWorkspaceTabs(
 function ApplicantWorkspace({ applicant }: ApplicantWorkspaceProps) {
   const url = useWorkspaceUrlState();
   const { documents: canReadDocuments, fileReview } = useCapabilities();
+  const { canRestore } = useApplicantLifecycleActions(applicant);
   const journeys = useJourneyList(applicantJourneysListParams(applicant.id));
   const offers = useApplicantOffers(applicant.id);
   const owners = useWorkspaceFileOwners(applicant.id, offers.data?.data);
@@ -202,6 +203,7 @@ function ApplicantWorkspace({ applicant }: ApplicantWorkspaceProps) {
         <ApplicantAttentionList
           next={next}
           archived={archived}
+          canRestore={canRestore}
           onSelect={act}
         />
       ),

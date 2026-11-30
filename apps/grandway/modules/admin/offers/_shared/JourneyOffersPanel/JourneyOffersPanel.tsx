@@ -10,7 +10,7 @@ import {
   Stack,
   Text,
 } from "@peppermint/ui";
-import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
+import { SealCheckIcon } from "@phosphor-icons/react/dist/csr/SealCheck";
 import { ProfilePanelHeader } from "@/components/profile";
 import { QueryErrorState } from "@/components/QueryErrorState";
 import { useJourneyOffers } from "../../offers.hooks";
@@ -43,16 +43,19 @@ export function JourneyOffersPanel({
 
   const offers: Offer[] = data?.data ?? [];
 
-  const recordButton = (
-    <Button
-      size="xs"
-      variant="light"
-      leftSection={<PlusIcon size={14} aria-hidden />}
-      onClick={onRecordOffer}
-    >
-      Record offer
-    </Button>
-  );
+  // One look for Record offer everywhere it appears (the journey header has
+  // the same); the empty state below carries it alone, so it hides here then.
+  const recordButton =
+    offers.length > 0 ? (
+      <Button
+        size="xs"
+        variant="default"
+        leftSection={<SealCheckIcon size={14} aria-hidden />}
+        onClick={onRecordOffer}
+      >
+        Record offer
+      </Button>
+    ) : undefined;
 
   return (
     <Stack gap="md">
@@ -121,7 +124,8 @@ function OffersBody({
         </Text>
         <Button
           size="xs"
-          leftSection={<PlusIcon size={14} aria-hidden />}
+          variant="default"
+          leftSection={<SealCheckIcon size={14} aria-hidden />}
           onClick={onRecordOffer}
         >
           Record offer

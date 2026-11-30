@@ -28,8 +28,11 @@ import type { UploadedFile } from "@/modules/admin/uploaded-files/uploadedFiles.
 import { applicantDisplayName } from "../../../../applicants.labels";
 import type { FilesTabProps, ReviewStripProps } from "./FilesTab.types";
 
-/** Up to this many owners fit a segmented switch; more get a select. */
-const SEGMENTED_MAX = 4;
+/**
+ * A segmented switch only for a few short labels; offers' labels are long, so
+ * any offer (or more than three owners) gets a select.
+ */
+const SEGMENTED_MAX = 3;
 
 /**
  * Every file on this applicant's record in one place. Files belong to the
@@ -63,7 +66,8 @@ export function FilesTab({ applicant, owners, files }: FilesTabProps) {
           <Text size="xs" fw={600} c="dimmed">
             Files for
           </Text>
-          {owners.length <= SEGMENTED_MAX ? (
+          {owners.length <= SEGMENTED_MAX &&
+          !owners.some((o) => o.key.startsWith("offer:")) ? (
             <SegmentedControl
               size="xs"
               value={selected?.key}
@@ -79,7 +83,7 @@ export function FilesTab({ applicant, owners, files }: FilesTabProps) {
               data={options}
               allowDeselect={false}
               aria-label="Whose files"
-              w={320}
+              w={{ base: "100%", sm: 380 }}
             />
           )}
         </Group>
@@ -131,7 +135,12 @@ function ReviewStrip({ files }: ReviewStripProps) {
                     Uploaded {dayjs(file.created_at).format("MMM D, YYYY")}
                   </Text>
                 </Stack>
-                <Button size="xs" onClick={() => setVerifying(file)}>
+                <Button
+                  size="xs"
+                  variant="default"
+                  aria-label={`Verify ${file.original_filename}`}
+                  onClick={() => setVerifying(file)}
+                >
                   Verify
                 </Button>
               </Group>

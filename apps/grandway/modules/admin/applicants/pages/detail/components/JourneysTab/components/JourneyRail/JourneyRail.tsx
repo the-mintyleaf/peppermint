@@ -88,14 +88,9 @@ export function JourneyRail({
   return (
     <Stack gap="sm">
       <Group justify="space-between" wrap="nowrap">
-        <Group gap={6}>
-          <Text size="sm" fw={600}>
-            Journeys
-          </Text>
-          <Badge size="xs" variant="light" circle>
-            {journeys.length}
-          </Badge>
-        </Group>
+        <Text size="xs" c="dimmed">
+          {journeys.length === 1 ? "1 journey" : `${journeys.length} journeys`}
+        </Text>
         <Button
           size="xs"
           leftSection={<PlusIcon size={14} aria-hidden />}
@@ -117,16 +112,18 @@ export function JourneyRail({
       {open.length === 0 && ended.length === 0 ? (
         <Text size="xs" c="dimmed">
           No journeys match &ldquo;{search}&rdquo;
-          {truncated ? " on this page" : ""}.
+          {truncated ? ` among the ${journeys.length} most recent` : ""}.
         </Text>
       ) : null}
-      {open.length > 0 ? renderItems(open) : null}
-      {ended.length > 0 ? (
-        <>
-          <Divider label="Ended" labelPosition="left" />
-          {renderItems(ended)}
-        </>
-      ) : null}
+      <div className={classes.railScroll}>
+        {open.length > 0 ? renderItems(open) : null}
+        {ended.length > 0 ? (
+          <>
+            <Divider label="Ended" labelPosition="left" my="xs" />
+            {renderItems(ended)}
+          </>
+        ) : null}
+      </div>
       {truncated ? (
         <Text size="xs" c="dimmed">
           Showing the {journeys.length} most recent journeys.{" "}
@@ -165,7 +162,7 @@ function JourneyRailItem({
       aria-current={selected ? "true" : undefined}
       onClick={onSelect}
     >
-      <Stack gap={2} style={{ opacity: ended && !selected ? 0.7 : 1 }}>
+      <Stack gap={2}>
         <Group gap={6} wrap="nowrap" justify="space-between">
           <Text size="sm" fw={600} truncate>
             {journey.target_country || "Destination not decided"}
@@ -183,9 +180,9 @@ function JourneyRailItem({
             .join(" · ") || "Intake not set"}
         </Text>
         {awaitingReply ? (
-          <Text size="xs" c="orange.8" fw={500}>
+          <Badge size="xs" variant="light" color="orange" w="fit-content">
             Offer awaiting reply
-          </Text>
+          </Badge>
         ) : null}
       </Stack>
     </UnstyledButton>

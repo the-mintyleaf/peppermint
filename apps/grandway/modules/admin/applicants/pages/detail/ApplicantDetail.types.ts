@@ -33,6 +33,8 @@ export interface ApplicantNextAction {
   detail?: string;
   tone: "red" | "orange" | "blue" | "gray";
   target: NextActionTarget;
+  /** How many items this row stands for ("3 more reminders due" is 3). */
+  count?: number;
 }
 
 export interface NextActionInputs {

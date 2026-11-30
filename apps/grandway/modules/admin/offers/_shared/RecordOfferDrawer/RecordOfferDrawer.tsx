@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef } from "react";
-import { Drawer, Stack, Text, Title } from "@peppermint/ui";
+import { Drawer, Stack, Text } from "@peppermint/ui";
 import { confirmDiscardChanges } from "@/modules/admin/uploaded-files/_shared/confirmDiscardChanges";
 import { OfferCreateForm } from "../../form/OfferCreateForm";
 import type { OfferCreateValues } from "../../form/OfferCreateForm.types";
@@ -50,7 +50,9 @@ export function RecordOfferDrawer({
   };
 
   const applicantName = journey.applicant.full_name || "this applicant";
-  const destination = journey.target_country || "Destination not decided";
+  const destination = journey.target_country
+    ? `journey to ${journey.target_country}`
+    : "journey with no destination yet";
 
   return (
     <Drawer
@@ -58,11 +60,13 @@ export function RecordOfferDrawer({
       onClose={handleClose}
       position="right"
       size="xl"
-      title={<Title order={4}>Record offer</Title>}
+      title="Record offer"
+      // The form pads itself; the drawer body's own padding would double it.
+      styles={{ body: { padding: 0 } }}
     >
-      <Stack gap="xs">
-        <Text size="xs" c="dimmed" px="md">
-          For {applicantName}: {destination}
+      <Stack gap={0}>
+        <Text size="xs" c="dimmed" px="md" pt="xs">
+          For {applicantName} · {destination}
         </Text>
         <OfferCreateForm
           lockedJourneyId={journey.id}
