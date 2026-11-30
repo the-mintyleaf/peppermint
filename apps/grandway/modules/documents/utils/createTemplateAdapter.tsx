@@ -209,9 +209,8 @@ export function createCvTemplateAdapter(
         student?.fullName ?? (content as Record<string, unknown>).full_name,
       email: student?.email ?? (content as Record<string, unknown>).email,
       contact: student?.phone ?? (content as Record<string, unknown>).contact,
-      current_address:
-        (content as Record<string, unknown>).current_address ??
-        student?.nationality,
+      // Never the nationality: an address the CV doesn't store simply doesn't print.
+      current_address: (content as Record<string, unknown>).current_address,
       batch_detail: {
         course: student?.program,
         name: student?.fullName,

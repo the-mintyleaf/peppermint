@@ -12,6 +12,7 @@ import { useForm } from "@peppermint/ui";
 import { bindClipboardFields } from "@/modules/admin/clipboard";
 import { DocumentPhotoField } from "../../components/DocumentPhotoField";
 import type { DocumentFormProps, CvContent } from "../../documents.types";
+import { savedFormValues } from "../../utils/savedFormValues";
 
 export function CvStandardForm({
   applicantId,
@@ -21,20 +22,24 @@ export function CvStandardForm({
   isLoading,
 }: DocumentFormProps) {
   const form = useForm({
-    initialValues: {
-      nationality: "Nepali",
-      languages_known: "Nepali, English",
-      passport_number: "",
-      passport_issue_date: "",
-      passport_expiry_date: "",
-      ielts_overall: "",
-      ielts_date: "",
-      ielts_listening: "",
-      ielts_reading: "",
-      ielts_writing: "",
-      ielts_speaking: "",
-      skills: "",
-    },
+    initialValues: savedFormValues(
+      {
+        nationality: "Nepali",
+        languages_known: "Nepali, English",
+        passport_number: "",
+        passport_issue_date: "",
+        passport_expiry_date: "",
+        ielts_overall: "",
+        ielts_date: "",
+        ielts_listening: "",
+        ielts_reading: "",
+        ielts_writing: "",
+        ielts_speaking: "",
+        skills: "",
+      },
+      // Edit fields opens with what this CV holds, not blank defaults.
+      initialContent,
+    ),
   });
   // Free-text fields only — not the dates, and not the IELTS band scores
   // (per-applicant numbers nobody reuses).

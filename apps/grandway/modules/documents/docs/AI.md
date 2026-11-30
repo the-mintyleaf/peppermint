@@ -254,6 +254,45 @@ and on every PATCH with content, snake_case keys; a refusal is 400
   A certificate whose stored photograph was archived after saving is refused on
   its next content save; opening Edit fields and saving re-pins the current photo.
 
+## CV builder (`student-cv`)
+
+The plain "CV" type is a builder: `document-types/student-cv/` +
+`components/templates/student-cv/`. Content is v2 (`cv_version: 2`,
+`cvBuilderContent.ts`, pure): personal details, summary, and lists of education,
+work, languages and tests, training, references and a custom section, plus how it
+prints (`layout` classic/modern, `accent`, `font_family`, `sections` order,
+visibility and `page_break_before`).
+
+- **Read both eras.** A v1 CV (`{summary, skills, experience}`, always empty) reads as
+  v2 defaults, keeping `image`, `headerProps` and a non-empty summary
+  (`normalizeCvBuilderContent`). Every reader goes through it.
+- **Form** (`CvBuilderForm`, `FormWrapper` + Zod `cvBuilderSchema`):
+  - **Layout.** One vertical tab per section, each with an entry count and an
+    error badge. A failed save opens the first errored tab.
+  - **Lists.** List sections are declared as field descriptors and rendered by
+    `components/CvListEditor`: collapsible cards, up/down, remove with Undo.
+  - **Seeding.** A CV never built opens seeded from the prefill once: personal
+    details, education (newest first; B.S. years converted to A.D. and flagged
+    "check the years"), test results. Work experience has no source; it is typed.
+  - **Saving.** The form writes only its own keys onto the document's content as
+    it is at save time, not as it was when the modal opened (`toCvContent`), so a
+    Customizations change made meanwhile survives.
+- **Customizations** (`CvBuilderConfigBar`, `usePanelContentPersist`): layout, accent
+  (`CV_ACCENTS`, dark enough for coloured text), font, the section list
+  (show/hide, up/down, "Start on a new page"), the overflow alert, then the page gaps.
+  It writes only `layout`/`accent`/`font_family`/`sections`, onto a complete v2 body.
+- **Pagination is manual.** Print clips each sheet, so the template renders one
+  page element per "Start on a new page" break, measures each page, and reports
+  a too-full one (`cvOverflow.ts`: a window event, so the template stays free of
+  editor state; the last report per document is kept, so a panel that opens later
+  still sees it). The preview marks the cut; the panel names the page and section.
+- **Adapter** (`CvTemplate.tsx`): a built CV prints only what it stores (an empty
+  phone stays empty); a CV never built shows the applicant's name, email and phone
+  from the summary. Photo: stored `image`
+  override, else the applicant's photograph.
+- Standard and Extended CVs are separate types. Their Edit fields now open with
+  the saved values (`utils/savedFormValues.ts`).
+
 ## Prefill
 
 `useDocumentPrefill(applicantId, { enabled })` (`hooks/useDocumentPrefill.ts`,
@@ -301,8 +340,8 @@ Two consumers, one per creation path:
   whole read + create (`isCreatingDocument`).
 - **Not seeded:** place of birth, citizenship issue district, occupation, the
   relatives table, `parent_citizenship_no`, the agriculture landowner — no
-  unambiguous source. The CV forms are untouched (names come from the applicant
-  summary at render).
+  unambiguous source. The Standard, Extended and Europass CV forms are not seeded
+  (the builder "CV" seeds itself; see CV builder).
 
 ## WODA letters
 
