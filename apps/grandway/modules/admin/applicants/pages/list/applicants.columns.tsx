@@ -188,7 +188,7 @@ export function getApplicantsColumns({
           <OpenJourneysButton applicant={applicant} />
           <OpenDocumentButton applicant={applicant} />
           {/* Self-gates on `caps.reminders` — every reminders endpoint 403s a
-              superadmin. Opens the same panel the detail tab hosts, in a modal,
+              superadmin. Opens the same panel the detail tab hosts, in a side panel,
               so a follow-up can be set without leaving the list. */}
           <OpenRemindersButton applicant={applicant} />
           <ApplicantRowActionsMenu

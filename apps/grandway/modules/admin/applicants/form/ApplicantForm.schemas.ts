@@ -7,6 +7,7 @@ import {
   yearCalendarLabel,
 } from "@/components/academic";
 import type { QualificationLevel } from "@/components/academic";
+import type { ApplicantFormStepConfig } from "./ApplicantForm.types";
 import { educationYearBounds } from "./education.utils";
 
 const PHONE_REGEX = /^\+?[0-9][0-9 ()\-]{4,31}$/;
@@ -274,3 +275,35 @@ export const STEPS = [
     description: "Next of kin and who to call",
   },
 ];
+
+// Built once, so the arrays keep one identity across renders (the form's
+// hooks list `stepFields` as an effect dependency).
+const EDIT_CONFIG: ApplicantFormStepConfig = {
+  steps: STEPS,
+  validation: STEP_VALIDATION,
+  stepFields: STEP_FIELDS,
+};
+
+const CREATE_CONFIG: ApplicantFormStepConfig = {
+  steps: STEPS.slice(0, 1),
+  validation: STEP_VALIDATION.slice(0, 1),
+  stepFields: STEP_FIELDS.slice(0, 1),
+};
+
+/**
+ * The steps a mode shows, with their schemas and fields sliced to match —
+ * `FormWrapper` counts steps from `stepFields` and validates every schema it
+ * is given on Submit, so the three must always be cut together.
+ *
+ * Create is the short form: step 1 only (name, contact, the basic facts), the
+ * minimum the backend needs (`full_name` + one contact number) and what a
+ * walk-in or a phone call reliably gives you. Addresses, documents,
+ * education and family are added from Edit once the person has them to hand;
+ * the omitted steps' blank values build the same payload a create with every
+ * later step skipped always sent.
+ */
+export function applicantFormStepConfig(
+  mode: "create" | "edit",
+): ApplicantFormStepConfig {
+  return mode === "edit" ? EDIT_CONFIG : CREATE_CONFIG;
+}

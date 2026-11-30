@@ -105,12 +105,19 @@ export function ContactNumbersField() {
                   aria-label="Primary number"
                   mt={8}
                 />
+                {/* No visible label per row (the group heading names
+                    them), so each control carries its own accessible name. */}
                 <TextInput
+                  aria-label={`Contact number ${index + 1}`}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete={index === 0 ? "tel" : "off"}
                   placeholder="98XXXXXXXX"
                   style={{ flex: 1 }}
                   {...form.getInputProps(`contact_numbers.${index}.number`)}
                 />
                 <Select
+                  aria-label={`Type of contact number ${index + 1}`}
                   data={LABEL_OPTIONS}
                   w={130}
                   {...form.getInputProps(`contact_numbers.${index}.label`)}

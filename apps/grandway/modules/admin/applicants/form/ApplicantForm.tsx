@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+import { useRef, useState } from "react";
 import {
   FormShell,
   FormWrapper,
@@ -12,8 +11,8 @@ import {
   Alert,
   DateInput,
   Divider,
-  Group,
   Select,
+  SimpleGrid,
   Stack,
   TextInput,
 } from "@peppermint/ui";
@@ -27,7 +26,11 @@ import { EmergencyContactsField } from "./components/EmergencyContactsField";
 import { FamilyMembersField } from "./components/FamilyMembersField";
 import { IdentityNumbersSection } from "./components/IdentityNumbersSection";
 import { PassportSection } from "./components/PassportSection";
-import { STEPS, STEP_FIELDS, STEP_VALIDATION } from "./ApplicantForm.schemas";
+import {
+  useRevealStepErrors,
+  useServerErrorBridge,
+} from "./ApplicantForm.hooks";
+import { applicantFormStepConfig } from "./ApplicantForm.schemas";
 import type {
   ApplicantFormBodyProps,
   ApplicantFormProps,
@@ -37,11 +40,7 @@ import type {
   StepEducationTestsProps,
   StepIdentityProps,
 } from "./ApplicantForm.types";
-import {
-  applyServerErrors,
-  toApplicantPayload,
-  toFormValues,
-} from "./ApplicantForm.utils";
+import { toApplicantPayload, toFormValues } from "./ApplicantForm.utils";
 
 export type { ApplicantFormProps } from "./ApplicantForm.types";
 
@@ -51,6 +50,11 @@ export type { ApplicantFormProps } from "./ApplicantForm.types";
  * `POST /files/` accepts it, so on create there is nothing to attach to and a
  * disabled control would only advertise a step the user can't take. The photo
  * is added from the edit form once the record exists.
+ *
+ * Order: the two required fields first (name, then the number), so the short
+ * create's minimum sits at the top and the rest reads as optional detail;
+ * email follows as the other way to reach them; then the three short identity
+ * facts share one row (one column on a phone).
  */
 function StepIdentity({ applicantId }: StepIdentityProps) {
   const { form } = useFormInstance<ApplicantFormValues>();
@@ -75,10 +79,21 @@ function StepIdentity({ applicantId }: StepIdentityProps) {
         {...form.getInputProps("full_name")}
       />
 
-      <Group grow align="flex-start">
+      <ContactNumbersField />
+
+      <TextInput
+        label="Email"
+        type="email"
+        autoComplete="email"
+        placeholder="ram@example.com"
+        {...form.getInputProps("email")}
+      />
+
+      <SimpleGrid cols={{ base: 1, sm: 3 }}>
         <DateInput
           label="Date of birth"
           valueFormat="YYYY-MM-DD"
+          placeholder="2004-05-17"
           clearable
           {...form.getInputProps("date_of_birth")}
         />
@@ -94,24 +109,12 @@ function StepIdentity({ applicantId }: StepIdentityProps) {
           {...form.getInputProps("gender")}
           onChange={(value) => form.setFieldValue("gender", value ?? "")}
         />
-      </Group>
-
-      <Group grow align="flex-start">
         <TextInput
           label="Nationality"
           placeholder="Nepali"
           {...form.getInputProps("nationality")}
         />
-        <TextInput
-          label="Email"
-          type="email"
-          autoComplete="email"
-          placeholder="ram@example.com"
-          {...form.getInputProps("email")}
-        />
-      </Group>
-
-      <ContactNumbersField />
+      </SimpleGrid>
     </Stack>
   );
 }
@@ -167,35 +170,22 @@ function StepFamilyEmergency() {
   );
 }
 
-/**
- * Hands the live form + step navigation to `ApplicantForm`'s submit handler,
- * which runs outside `FormWrapper`'s context, so a refused save can be laid
- * onto the fields that caused it and the user taken to that step.
- */
-function useServerErrorBridge(bridgeRef: RefObject<ServerErrorBridge | null>) {
-  const { form } = useFormInstance<ApplicantFormValues>();
-  const { handleStepGo } = useFormControls();
-  useEffect(() => {
-    bridgeRef.current = {
-      show: (error) => {
-        const step = applyServerErrors(form, error, form.values);
-        if (step !== null) handleStepGo(step);
-      },
-    };
-  }, [bridgeRef, form, handleStepGo]);
-}
-
 function ApplicantFormBody({
   title,
   description,
   onBack,
+  steps,
+  stepFields,
+  allowStepJump,
+  submitLabel,
   applicantId,
   bridgeRef,
   hadExistingPassport,
   hasCarriedOverRecords,
 }: ApplicantFormBodyProps) {
   const { current, handleStepNext, handleStepBack } = useFormControls();
-  useServerErrorBridge(bridgeRef);
+  useServerErrorBridge(bridgeRef, stepFields);
+  useRevealStepErrors(stepFields);
   const stepComponents = [
     <StepIdentity key="identity" applicantId={applicantId} />,
     <AddressesSection key="addresses" />,
@@ -211,10 +201,12 @@ function ApplicantFormBody({
       title={title}
       description={description}
       onBack={onBack}
-      steps={STEPS}
-      showStepper
+      steps={steps}
+      // One step (the short create) is a plain form: no "Step 1 of 1".
+      showStepper={steps.length > 1}
       showDirtyBanner
-      allowStepJump="completed-only"
+      allowStepJump={allowStepJump}
+      submitLabel={submitLabel}
       onStepNext={handleStepNext}
       onStepBack={handleStepBack}
     >
@@ -234,6 +226,13 @@ function ApplicantFormBody({
  * first step holding one. The mutation's own toast is the only notification:
  * `finalSubmitFn` always resolves `{ ok: true }` so `FormWrapper` never raises
  * a duplicate.
+ *
+ * Create shows step 1 only and edit all five (`applicantFormStepConfig`).
+ * Edit lets the stepper jump to any step: an Admin opens Edit to change one
+ * thing, and walking Next through every step before it is pure friction.
+ * Submit still lives on the last step only (`FormShell`'s footer), so a jump
+ * there and Submit is the shortest save; a Submit that fails on a skipped
+ * step brings the user to it (`useRevealStepErrors`).
  */
 export function ApplicantForm({
   mode,
@@ -243,6 +242,7 @@ export function ApplicantForm({
 }: ApplicantFormProps) {
   const hadExistingPassport = Boolean(initialValues?.passport);
   const bridgeRef = useRef<ServerErrorBridge | null>(null);
+  const { steps, validation, stepFields } = applicantFormStepConfig(mode);
   // Captured once — FormWrapper reads `initial` once at mount, and the edit
   // payload compares the academic lists against this same snapshot.
   const [initial] = useState(() => toFormValues(initialValues));
@@ -253,8 +253,8 @@ export function ApplicantForm({
   return (
     <FormWrapper<ApplicantFormValues>
       initial={initial}
-      validation={STEP_VALIDATION}
-      stepFields={STEP_FIELDS}
+      validation={validation}
+      stepFields={stepFields}
       finalSubmitFn={async (values) => {
         try {
           await onSubmit(
@@ -273,10 +273,14 @@ export function ApplicantForm({
         hasCarriedOverRecords={hasCarriedOverRecords}
         applicantId={initialValues?.id ?? null}
         bridgeRef={bridgeRef}
+        steps={steps}
+        stepFields={stepFields}
+        allowStepJump={mode === "edit" ? "always" : "never"}
+        submitLabel={mode === "create" ? "Create applicant" : "Save changes"}
         title={mode === "create" ? "New applicant" : "Edit applicant"}
         description={
           mode === "create"
-            ? "Only the name and one contact number are required — the rest can be completed later."
+            ? "Name and one contact number are enough to start. Add passport, education and family from Edit when you have them."
             : "Lists (contact numbers, addresses, family, emergency contacts, education, tests) are saved as a complete set."
         }
         onBack={onBack}

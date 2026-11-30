@@ -1,10 +1,12 @@
+import type { RefObject } from "react";
+import type { ZodTypeAny } from "zod";
+import type { Step, StepJumpMode } from "@peppermint/admin";
 import type {
   AcademicScoreType,
   LanguageTestFormRow,
   QualificationLevel,
   YearCalendar,
 } from "@/components/academic";
-import type { RefObject } from "react";
 import type {
   ApplicantCreatePayload,
   ApplicantDetail,
@@ -145,10 +147,25 @@ export interface ServerErrorBridge {
   show: (error: unknown) => void;
 }
 
+/** What one mode of the form shows — see `applicantFormStepConfig`. */
+export interface ApplicantFormStepConfig {
+  steps: Step[];
+  /** One schema per entry of `steps`, in the same order. */
+  validation: ZodTypeAny[];
+  /** Top-level form keys per entry of `steps`, in the same order. */
+  stepFields: string[][];
+}
+
 export interface ApplicantFormBodyProps {
   title: string;
   description: string;
   onBack: () => void;
+  /** The steps this mode shows; one step renders without a stepper. */
+  steps: Step[];
+  /** The same steps' fields — where a refused save's errors are looked up. */
+  stepFields: string[][];
+  allowStepJump: StepJumpMode;
+  submitLabel: string;
   /** True when this applicant already had a passport on file at load time. */
   hadExistingPassport: boolean;
   /** True when an education/test on file came over from the converted lead. */

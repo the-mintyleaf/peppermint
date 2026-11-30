@@ -43,12 +43,12 @@ function ApplicantCreatePageContent() {
           onBack={() => history.back()}
           // The second `onSubmit` argument (a staged photograph) is always
           // `null` here — the photo control is hidden on create, since a file
-          // needs an existing owner. It is added from the edit form, which is
-          // where this push lands the user anyway.
+          // needs an existing owner. It is added once the record exists, from
+          // the applicant page this push lands on or from Edit.
           onSubmit={async (payload) => {
             // A refused create rejects out of here: `useCreateApplicant` has
             // already toasted it, and `ApplicantForm` lays its field errors
-            // (e.g. an invalid education score) onto the fields.
+            // (e.g. an invalid contact number) onto the fields.
             const created = await mutation.mutateAsync(payload);
             router.push(`/admin/applicants/${created.id}`);
           }}
