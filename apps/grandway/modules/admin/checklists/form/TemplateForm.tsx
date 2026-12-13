@@ -15,13 +15,14 @@ import {
   useFormControls,
   useFormInstance,
 } from "@peppermint/admin";
-import type { ModalFormComponentProps } from "@peppermint/admin";
 // Concrete-file import, never the institutions barrel — cycle-safe (offers.api.ts precedent).
 import { useCountries } from "@/modules/admin/institutions/institutions.hooks";
 import { TEMPLATE_STATUS_OPTIONS } from "../checklists.labels";
-import type { ChecklistTemplate } from "../checklists.types";
 import { toTemplateFormValues, toTemplateKey } from "./TemplateForm.utils";
-import type { TemplateFormValues } from "./TemplateForm.types";
+import type {
+  TemplateFormProps,
+  TemplateFormValues,
+} from "./TemplateForm.types";
 
 const KEY_RE = /^[a-z0-9](?:[a-z0-9_-]{0,48}[a-z0-9])?$/;
 
@@ -61,9 +62,15 @@ export function TemplateForm({
   onSubmit,
   isLoading,
   initialValues,
-}: ModalFormComponentProps<ChecklistTemplate, TemplateFormValues>) {
+  createDefaults,
+}: TemplateFormProps) {
   const isEdit = Boolean(initialValues);
-  const initial = toTemplateFormValues(initialValues);
+  // Create-only presets (e.g. the country, when started from a journey) —
+  // edit always shows the record as it is.
+  const initial = {
+    ...toTemplateFormValues(initialValues),
+    ...(isEdit ? {} : createDefaults),
+  };
 
   return (
     <FormWrapper<TemplateFormValues>

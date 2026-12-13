@@ -1,4 +1,5 @@
-import type { TemplateStatus } from "../checklists.types";
+import type { ModalFormComponentProps } from "@peppermint/admin";
+import type { ChecklistTemplate, TemplateStatus } from "../checklists.types";
 
 /**
  * The shared create/edit template form's own value shape — a fully-populated
@@ -24,3 +25,11 @@ export interface TemplateFormValues extends Record<string, unknown> {
 /** `ModalTableShell<ChecklistTemplate, CreateTemplateValues, UpdateTemplateValues>` — same underlying shape on both sides. */
 export type CreateTemplateValues = TemplateFormValues;
 export type UpdateTemplateValues = TemplateFormValues;
+
+export interface TemplateFormProps extends ModalFormComponentProps<
+  ChecklistTemplate,
+  TemplateFormValues
+> {
+  /** Create mode only: values to start from instead of the blank defaults. */
+  createDefaults?: Partial<TemplateFormValues>;
+}

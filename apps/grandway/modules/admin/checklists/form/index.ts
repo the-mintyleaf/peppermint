@@ -1,6 +1,7 @@
 export { TemplateForm } from "./TemplateForm";
 export type {
   CreateTemplateValues,
+  TemplateFormProps,
   TemplateFormValues,
   UpdateTemplateValues,
 } from "./TemplateForm.types";

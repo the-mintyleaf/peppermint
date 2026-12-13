@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@peppermint/ui";
+import { notifications, useQuery } from "@peppermint/ui";
 import { useAppMutation } from "@peppermint/admin";
 import type { QueryParams } from "@peppermint/admin";
 // Concrete-file imports of the `checklists` module (never its barrel). In the
@@ -28,12 +28,14 @@ import {
   reopenJourney,
   updateJourney,
 } from "./applicantJourneys.api";
+import { startJourneyChecklist } from "./applicantJourneys.checklist";
 import {
   journeyHistoryKey,
   journeyQueryKeys,
 } from "./applicantJourneys.queryKeys";
 import type {
   ApplicantJourneyDetail,
+  ChecklistStart,
   JourneyClosePayload,
   JourneyCreatePayload,
   JourneyDeferPayload,
@@ -184,5 +186,76 @@ export function useUpdateJourney(journeyId: string) {
     successMessage: "Journey updated.",
     errorTitle: "Couldn't update journey",
     invalidateKeys: invalidateKeysFor(journeyId),
+  });
+}
+
+export interface AddJourneyVariables {
+  journey: JourneyCreatePayload;
+  checklist: ChecklistStart;
+}
+
+export interface AddJourneyResult {
+  journey: ApplicantJourneyDetail;
+  /** The journey exists but its checklist could not be started — offer it again from the journey. */
+  checklistFailed: boolean;
+}
+
+/**
+ * The guided "Add journey": create the journey, then start the checklist the
+ * operator picked for it, as one action. The two requests are not atomic, so a
+ * failed second step is *not* thrown — the journey is real, and an error toast
+ * would invite a retry that creates a duplicate. It comes back as
+ * `checklistFailed` instead, with a warning that points at the journey, whose
+ * Checklist panel offers the same choice again.
+ */
+export function useAddJourney() {
+  return useAppMutation<AddJourneyResult, AddJourneyVariables>({
+    mutationFn: async ({ journey, checklist }) => {
+      const created = await createJourney(journey);
+      try {
+        await startJourneyChecklist(created.id, checklist);
+        return { journey: created, checklistFailed: false };
+      } catch {
+        return { journey: created, checklistFailed: true };
+      }
+    },
+    errorTitle: "Couldn't add journey",
+    invalidateKeys: [journeyQueryKeys.lists(), checklistQueryKeys.lists()],
+    onSuccess: ({ checklistFailed }) => {
+      notifications.show(
+        checklistFailed
+          ? {
+              color: "yellow",
+              title: "Journey added — checklist not set up",
+              message: "Choose its checklist again from the journey.",
+            }
+          : { color: "green", title: "Success", message: "Journey added." },
+      );
+    },
+  });
+}
+
+export interface SetUpChecklistVariables {
+  /** Sent only when the journey had no destination and one was just chosen. */
+  country?: string;
+  checklist: ChecklistStart;
+}
+
+/**
+ * Gives an existing journey its checklist — and, when it had no destination
+ * yet, the destination first, since the checklist is chosen for a country.
+ */
+export function useSetUpJourneyChecklist(journeyId: string) {
+  return useAppMutation<ChecklistDetail | null, SetUpChecklistVariables>({
+    mutationFn: async ({ country, checklist }) => {
+      if (country) await updateJourney(journeyId, { target_country: country });
+      return startJourneyChecklist(journeyId, checklist);
+    },
+    successMessage: "Checklist ready.",
+    errorTitle: "Couldn't set up the checklist",
+    invalidateKeys: [
+      ...invalidateKeysFor(journeyId),
+      checklistQueryKeys.lists(),
+    ],
   });
 }

@@ -3,15 +3,8 @@
 import { Select, Text } from "@peppermint/ui";
 import { useFormInstance } from "@peppermint/admin";
 import { useTemplatesList } from "../../checklists.hooks";
+import { ACTIVE_TEMPLATES_PARAMS } from "../../checklists.params";
 import type { ChecklistCreateValues } from "../ChecklistCreateForm.types";
-
-const ACTIVE_TEMPLATES_PARAMS = {
-  page: 1,
-  pageSize: 100,
-  search: "",
-  sort: [],
-  filters: { status: "active" },
-};
 
 /**
  * Applying a template requires it be `active` (`CHECKLISTS_TEMPLATE_NOT_ACTIVE`)

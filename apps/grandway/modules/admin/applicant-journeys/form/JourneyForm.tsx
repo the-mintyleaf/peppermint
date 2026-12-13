@@ -7,17 +7,7 @@ import {
   useFormInstance,
 } from "@peppermint/admin";
 import type { ModalFormComponentProps } from "@peppermint/admin";
-import {
-  Button,
-  Group,
-  NumberInput,
-  Select,
-  Stack,
-  Switch,
-  Text,
-  Textarea,
-  TextInput,
-} from "@peppermint/ui";
+import { Button, Select, Stack, Text, TextInput } from "@peppermint/ui";
 import { useDebounce } from "@peppermint/utils";
 import { FormSection } from "@/components/FormSection";
 import { z } from "zod";
@@ -28,25 +18,18 @@ import {
   useApplicantDetail,
   useApplicantList,
 } from "@/modules/admin/applicants/applicants.hooks";
-// Same concrete-file convention — never the `institutions` barrel.
-import { useCountries } from "@/modules/admin/institutions/institutions.hooks";
 import type {
   ApplicantJourney,
   ApplicantJourneyDetail,
   JourneyUpdatePayload,
 } from "../applicantJourneys.types";
 import type { JourneyFormValues } from "./JourneyForm.types";
-
-const STUDY_LEVEL_OPTIONS = [
-  { value: "school", label: "School" },
-  { value: "certificate", label: "Certificate" },
-  { value: "diploma", label: "Diploma" },
-  { value: "bachelors", label: "Bachelor's" },
-  { value: "postgraduate_diploma", label: "Postgraduate Diploma" },
-  { value: "masters", label: "Master's" },
-  { value: "phd", label: "PhD" },
-  { value: "other", label: "Other" },
-];
+import {
+  NotesField,
+  StudyFields,
+  TargetCountryField,
+  TimingBudgetFields,
+} from "./JourneyFormFields";
 
 const INITIAL: JourneyFormValues = {
   applicant: "",
@@ -126,7 +109,7 @@ export function toJourneyUpdatePayload(
   return rest;
 }
 
-const journeySchema = z.object({
+export const journeySchema = z.object({
   applicant: z.string().min(1, "Select an applicant"),
   target_country: z.string(),
   target_institution_name: z.string(),
@@ -213,8 +196,12 @@ function Fields({
         existingApplicant={existingApplicant}
       />
 
-      <FormSection title="Destination & level">
-        <DestinationLevelFields isLoading={isLoading} />
+      <FormSection title="Destination">
+        <TargetCountryField isLoading={isLoading} />
+      </FormSection>
+
+      <FormSection title="Study plan">
+        <StudyFields isLoading={isLoading} />
       </FormSection>
 
       <FormSection title="Timing & budget">
@@ -224,152 +211,6 @@ function Fields({
       <FormSection title="Notes (optional)">
         <NotesField isLoading={isLoading} />
       </FormSection>
-    </>
-  );
-}
-
-function NotesField({ isLoading }: { isLoading: boolean }) {
-  const { form } = useFormInstance<JourneyFormValues>();
-  return (
-    <Textarea
-      placeholder="Anything else worth recording about this objective"
-      autosize
-      minRows={2}
-      disabled={isLoading}
-      {...form.getInputProps("notes")}
-    />
-  );
-}
-
-/**
- * The worklist tabs journeys by country, and `GET /journeys/?target_country=` is a
- * partial-match on whatever string was stored — so the value has to come from the
- * countries reference list rather than being typed, or a journey lands under no tab.
- *
- * Only usable countries are offered, but a value already on the record is always kept
- * selectable: journeys predating this picker hold free text, and a country can be
- * retired after the fact. Either way the option has to exist or the Select would render
- * blank and quietly rewrite the field on the next save.
- */
-function TargetCountryField({ isLoading }: { isLoading: boolean }) {
-  const { form } = useFormInstance<JourneyFormValues>();
-  const { data: countries = [], isLoading: countriesLoading } = useCountries();
-  const current = form.getValues().target_country;
-
-  const options = countries
-    .filter((country) => country.is_usable)
-    .sort((a, b) => a.display_order - b.display_order)
-    .map((country) => ({ value: country.name, label: country.name }));
-
-  const data =
-    current && !options.some((o) => o.value === current)
-      ? [
-          ...options,
-          { value: current, label: `${current} (not in the country list)` },
-        ]
-      : options;
-
-  return (
-    <Select
-      label="Target country"
-      placeholder={countriesLoading ? "Loading countries…" : "Not decided yet"}
-      data={data}
-      searchable
-      clearable
-      disabled={isLoading}
-      {...form.getInputProps("target_country")}
-      // Mantine's clearable Select emits `null`, but the field is a plain
-      // `string` (`""` means unset) — normalize so a cleared value round-trips
-      // instead of tripping `z.string()`.
-      onChange={(value) => form.setFieldValue("target_country", value ?? "")}
-    />
-  );
-}
-
-function DestinationLevelFields({ isLoading }: { isLoading: boolean }) {
-  const { form } = useFormInstance<JourneyFormValues>();
-  return (
-    <>
-      <Group grow align="flex-start">
-        <TargetCountryField isLoading={isLoading} />
-        <Select
-          label="Study level"
-          placeholder="Not decided yet"
-          data={STUDY_LEVEL_OPTIONS}
-          clearable
-          disabled={isLoading}
-          {...form.getInputProps("study_level")}
-          // Mantine's clearable Select emits `null`, but the field is a
-          // plain `StudyLevel | ""` (`""` means unset) — normalize so a
-          // cleared value round-trips instead of tripping `z.string()`.
-          onChange={(value) => form.setFieldValue("study_level", value ?? "")}
-        />
-      </Group>
-      <Group grow align="flex-start">
-        <TextInput
-          label="Target institution"
-          placeholder="University of Melbourne"
-          disabled={isLoading}
-          {...form.getInputProps("target_institution_name")}
-        />
-        <TextInput
-          label="Target program"
-          placeholder="Master of Data Science"
-          disabled={isLoading}
-          {...form.getInputProps("target_program_name")}
-        />
-      </Group>
-      <TextInput
-        label="Field of study"
-        placeholder="Computer Science"
-        disabled={isLoading}
-        {...form.getInputProps("field_of_study")}
-      />
-    </>
-  );
-}
-
-function TimingBudgetFields({ isLoading }: { isLoading: boolean }) {
-  const { form } = useFormInstance<JourneyFormValues>();
-  return (
-    <>
-      <TextInput
-        label="Preferred intake"
-        placeholder="Fall 2026"
-        disabled={isLoading}
-        {...form.getInputProps("preferred_intake")}
-      />
-      <Group grow align="flex-start">
-        <NumberInput
-          label="Approximate budget"
-          placeholder="20000"
-          min={0}
-          disabled={isLoading}
-          {...form.getInputProps("budget_amount")}
-          // Mantine's NumberInput emits "" when cleared, but the field is
-          // `number | null` — normalize so clearing a previously entered
-          // budget round-trips instead of tripping `z.number()`.
-          onChange={(value) =>
-            form.setFieldValue(
-              "budget_amount",
-              value === "" ? null : Number(value),
-            )
-          }
-        />
-        <TextInput
-          label="Currency"
-          placeholder="USD"
-          maxLength={3}
-          w={120}
-          disabled={isLoading}
-          {...form.getInputProps("budget_currency")}
-        />
-      </Group>
-      <Switch
-        label="Interested in scholarships"
-        disabled={isLoading}
-        {...form.getInputProps("scholarship_interest", { type: "checkbox" })}
-      />
     </>
   );
 }

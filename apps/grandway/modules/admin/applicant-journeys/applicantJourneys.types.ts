@@ -186,3 +186,16 @@ export interface JourneyClosePayload {
 export interface JourneyReopenPayload {
   stage?: SelectableJourneyStage;
 }
+
+// ── Checklist start (journey-side choice, not a backend payload) ────────────
+
+/**
+ * What a journey's checklist starts from, as chosen in the add-journey and
+ * set-up-checklist forms: a saved workflow template, an empty list built by
+ * hand, or nothing yet. Mapped onto `POST /checklists/`'s two create shapes by
+ * `startJourneyChecklist`.
+ */
+export type ChecklistStart =
+  | { kind: "template"; templateId: string }
+  | { kind: "blank"; title: string }
+  | { kind: "later" };
