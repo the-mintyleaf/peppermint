@@ -1,16 +1,16 @@
 "use client";
-import React, { useContext } from "react";
+import React from "react";
 import { Paper, SimpleGrid, Space, Text } from "@peppermint/ui";
 import classes from "./agriculture-income.module.css";
 import { configPageProps } from "../../templateprops";
-import { ContextEditor } from "@/components/layout/editor/editor.context";
+import { PageGap } from "@/components/templates/PageGap";
+import { LETTER_PAGE_GAPS } from "@/modules/documents/utils/pageLayout";
 import { wodaTextProps, wodaTitleProps } from "../wodaProps";
 import { WodaReferenceHeader } from "../WodaReferenceHeader";
 import { FormHandler } from "@/components/framework/FormHandler";
 
 export function TemplateAgricultureIncome() {
   const form = FormHandler.useForm();
-  const { state } = useContext(ContextEditor.Context);
 
   const propsText = wodaTextProps;
   const propsTitle = wodaTitleProps;
@@ -25,7 +25,7 @@ export function TemplateAgricultureIncome() {
   return (
     <>
       <Paper p=".6in" className={classes.root} {...configPageProps}>
-        <Space h={state?.headerProps?.height + "in" || "1in"} />
+        <PageGap position="top" defaults={LETTER_PAGE_GAPS} />
         <WodaReferenceHeader values={form.values} />
 
         <Text {...propsTitle} ta="center" td="underline" fw={600} mt=".2in">
@@ -82,6 +82,7 @@ export function TemplateAgricultureIncome() {
             )}
           </div>
         </SimpleGrid>
+        <PageGap position="bottom" defaults={LETTER_PAGE_GAPS} />
       </Paper>
     </>
   );

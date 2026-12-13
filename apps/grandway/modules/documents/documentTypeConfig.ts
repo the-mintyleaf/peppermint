@@ -86,6 +86,10 @@ import {
 import { BankConfigBar } from "./document-types/bank-config-bar";
 import { WodaConfigBar } from "./document-types/woda-config-bar";
 import {
+  LetterConfigBar,
+  PageLayoutConfigBar,
+} from "./document-types/page-layout-config-bar";
+import {
   MoiGlobalCollege,
   MoiJanajagriti,
   MoiVinayak,
@@ -343,6 +347,7 @@ const moiRegistry = Object.fromEntries(
       Form: moiFormMap[inst.slug],
       formSchema: moiFormMap[inst.slug].formSchema,
       Template: MoiTemplate,
+      ConfigBar: LetterConfigBar,
     },
   ]),
 ) as Record<(typeof MOI_INSTITUTIONS)[number]["slug"], DocumentTypeConfig>;
@@ -372,6 +377,7 @@ const lorRegistry = Object.fromEntries(
       Form: lorFormMap[inst.slug],
       formSchema: lorFormMap[inst.slug].formSchema,
       Template: LorTemplate,
+      ConfigBar: LetterConfigBar,
     },
   ]),
 ) as Record<(typeof LOR_INSTITUTIONS)[number]["slug"], DocumentTypeConfig>;
@@ -470,6 +476,7 @@ export const documentTypeRegistry: Record<DocumentType, DocumentTypeConfig> = {
     requiresStudent: true,
     Form: CvForm,
     Template: CvTemplate,
+    ConfigBar: PageLayoutConfigBar,
   },
   "student-cv-standard": {
     type: "student-cv-standard",
@@ -478,6 +485,7 @@ export const documentTypeRegistry: Record<DocumentType, DocumentTypeConfig> = {
     requiresStudent: true,
     Form: CvStandardForm,
     Template: CvStandardTemplate,
+    ConfigBar: PageLayoutConfigBar,
   },
   "student-cv-extended": {
     type: "student-cv-extended",
@@ -486,6 +494,7 @@ export const documentTypeRegistry: Record<DocumentType, DocumentTypeConfig> = {
     requiresStudent: true,
     Form: CvExtendedForm,
     Template: CvExtendedTemplate,
+    ConfigBar: PageLayoutConfigBar,
   },
   "student-cv-europass": {
     type: "student-cv-europass",

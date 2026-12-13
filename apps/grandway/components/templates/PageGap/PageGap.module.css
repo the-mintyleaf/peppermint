@@ -8,13 +8,13 @@
   display: none;
 }
 
-:global([data-bank-padding-active]) .root {
+:global([data-page-gap-active]) .root {
   background: rgba(34, 197, 94, 0.18);
   border-top: 2px dashed rgba(34, 197, 94, 0.7);
   border-bottom: 2px dashed rgba(34, 197, 94, 0.7);
 }
 
-:global([data-bank-padding-active]) .label {
+:global([data-page-gap-active]) .label {
   display: block;
   font-size: 11px;
   font-family: monospace;

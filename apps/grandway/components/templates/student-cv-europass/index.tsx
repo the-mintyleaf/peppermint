@@ -10,6 +10,8 @@ import {
   resolveHeaderColor,
 } from "./appearance";
 import styles from "./template.module.css";
+import { PageGap } from "@/components/templates/PageGap";
+import { FULL_PAGE_GAPS } from "@/modules/documents/utils/pageLayout";
 
 type Data = CvContent & Record<string, unknown>;
 
@@ -94,6 +96,7 @@ export function TemplateStudentCVEuropass({
       className={styles.page}
       style={{ fontFamily: font }}
     >
+      <PageGap position="top" defaults={FULL_PAGE_GAPS} />
       <header
         className={styles.header}
         style={{ background: headerBg, color: headerText }}
@@ -247,6 +250,7 @@ export function TemplateStudentCVEuropass({
           </section>
         )}
       </div>
+      <PageGap position="bottom" defaults={FULL_PAGE_GAPS} />
     </Paper>
   );
 }

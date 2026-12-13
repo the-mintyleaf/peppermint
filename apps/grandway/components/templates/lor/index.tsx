@@ -4,6 +4,12 @@ import { Divider, Group, Paper, Space, Text } from "@peppermint/ui";
 import classes from "./lor.module.css";
 import { configPageProps } from "../templateprops";
 import { ContextEditor } from "@/components/layout/editor/editor.context";
+import { PageGap } from "@/components/templates/PageGap";
+import {
+  LETTER_PAGE_GAPS,
+  isHeaderLineShown,
+  isHeaderRowShown,
+} from "@/modules/documents/utils/pageLayout";
 import { FormHandler } from "@/components/framework/FormHandler";
 import { getDaySuffix } from "@/components/helper/getDaySuffix";
 
@@ -123,12 +129,12 @@ function LorShell({
 
   return (
     <Paper p=".6in" className={classes.root} {...configPageProps}>
-      <Space h={state?.headerProps?.height + "in" || "1in"} />
+      <PageGap position="top" defaults={LETTER_PAGE_GAPS} />
 
       <Group
         justify="space-between"
         align="flex-end"
-        style={{ opacity: state?.headerProps?.enable ? 0 : 1 }}
+        style={{ opacity: isHeaderRowShown(state.storedHeaderProps) ? 1 : 0 }}
       >
         <div>
           {form.values?.lor_letter_no && (
@@ -155,7 +161,7 @@ function LorShell({
       </Group>
 
       <Divider
-        opacity={!state.headerProps?.enableLine ? 1 : 0}
+        opacity={isHeaderLineShown(state.storedHeaderProps) ? 1 : 0}
         size={1}
         color="dark.9"
         mt="xs"
@@ -185,6 +191,7 @@ function LorShell({
       )}
 
       {children}
+      <PageGap position="bottom" defaults={LETTER_PAGE_GAPS} />
     </Paper>
   );
 }

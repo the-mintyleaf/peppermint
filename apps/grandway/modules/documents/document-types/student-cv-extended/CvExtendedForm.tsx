@@ -26,6 +26,7 @@ const REFERENCES = [
 export function CvExtendedForm({
   applicantId,
   studentFullData,
+  initialContent,
   onSubmit,
   isLoading,
 }: DocumentFormProps) {
@@ -55,7 +56,9 @@ export function CvExtendedForm({
   const clip = bindClipboardFields(form, { family: "cv", disabled: isLoading });
 
   const handleSubmit = (values: typeof form.values) => {
+    // Keep every saved key the form does not own (the page gaps among them).
     const content: CvContent = {
+      ...(initialContent as CvContent | undefined),
       summary: studentFullData?.summary ?? "",
       experience: studentFullData?.experience ?? "",
       ...values,
