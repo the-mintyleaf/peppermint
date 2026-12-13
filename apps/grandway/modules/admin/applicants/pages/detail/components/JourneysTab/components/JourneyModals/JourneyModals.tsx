@@ -6,13 +6,12 @@ import { QueryErrorState } from "@/components/QueryErrorState";
 // Concrete-file imports, never the applicant-journeys barrel: its form barrel
 // imports the applicants barrel for picker hooks, which would close a cycle.
 import {
-  useCreateJourney,
   useJourneyDetail,
   useUpdateJourney,
 } from "@/modules/admin/applicant-journeys/applicantJourneys.hooks";
+import { AddJourneyForm } from "@/modules/admin/applicant-journeys/form/AddJourneyForm";
 import {
   JourneyForm,
-  toJourneyPayload,
   toJourneyUpdatePayload,
 } from "@/modules/admin/applicant-journeys/form/JourneyForm";
 
@@ -21,26 +20,26 @@ import type {
   NewJourneyModalProps,
 } from "./JourneyModals.types";
 
-/** A new study objective for this applicant; the new journey is then selected. */
+/**
+ * The guided add-journey (destination → checklist → optional details), the
+ * same form the applicant journey drawer shows; the new journey is then
+ * selected, landing on its checklist.
+ */
 export function NewJourneyModal({
   applicantId,
   opened,
   onClose,
   onCreated,
 }: NewJourneyModalProps) {
-  const createMutation = useCreateJourney();
   return (
-    <Modal opened={opened} onClose={onClose} title="New journey">
-      <JourneyForm
+    <Modal opened={opened} onClose={onClose} title="Add journey" size="lg">
+      <AddJourneyForm
         applicantId={applicantId}
-        isLoading={createMutation.isPending}
-        onSubmit={(values) => {
-          createMutation.mutate(toJourneyPayload(values), {
-            onSuccess: (journey) => {
-              onClose();
-              onCreated?.(journey);
-            },
-          });
+        padded
+        onCancel={onClose}
+        onAdded={({ journey }) => {
+          onClose();
+          onCreated?.(journey);
         }}
       />
     </Modal>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Center, Loader, Stack, Text } from "@peppermint/ui";
+import { AirplaneTakeoffIcon } from "@phosphor-icons/react/dist/csr/AirplaneTakeoff";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 
 import { QueryErrorState } from "@/components/QueryErrorState";
@@ -39,7 +40,7 @@ function defaultJourney(journeys: ApplicantJourney[]): string | null {
 
 /**
  * The journey spine: the applicant's journeys in a rail, the picked one beside
- * it with its stage, worklist, offers, files and history. The pick lives in
+ * it with its stage, checklist, offers, files and history. The pick lives in
  * the URL (`?journey=`), so a link or a reload opens the same journey.
  *
  * A `?journey=` outside the loaded page is fetched by id; one belonging to
@@ -175,17 +176,19 @@ export function JourneysTab({
 
   if (journeys.length === 0 && !requestedFound) {
     return (
-      <Stack align="center" gap="sm" py="xl">
+      <Stack align="center" gap="sm" py="xl" ta="center">
         {missingNotice}
-        <Text size="sm" c="dimmed">
-          No journeys yet. Add this applicant&apos;s first study objective.
+        <AirplaneTakeoffIcon size={32} aria-hidden />
+        <Text fw={600}>No journey started yet</Text>
+        <Text size="sm" c="dimmed" maw={420}>
+          A journey is one study plan — where they&apos;re going, and the
+          checklist of steps to get there.
         </Text>
         <Button
-          size="xs"
-          leftSection={<PlusIcon size={14} aria-hidden />}
+          leftSection={<PlusIcon size={16} aria-hidden />}
           onClick={() => setCreating(true)}
         >
-          New journey
+          Start a journey
         </Button>
         {modals}
       </Stack>
@@ -200,7 +203,7 @@ export function JourneysTab({
           <JourneyRail
             applicantId={applicant.id}
             journeys={journeys}
-            worklists={activeWorklists}
+            checklists={activeWorklists}
             awaitingReply={awaitingReply}
             selectedId={selectedId}
             truncated={truncated}
@@ -220,7 +223,7 @@ export function JourneysTab({
             <JourneyPane
               key={selectedId}
               journeyId={selectedId}
-              worklist={activeWorklists.find((w) => w.journey === selectedId)}
+              checklist={activeWorklists.find((w) => w.journey === selectedId)}
               section={section}
               onSectionChange={(next) => onChange({ section: next })}
               onEdit={setEditingId}

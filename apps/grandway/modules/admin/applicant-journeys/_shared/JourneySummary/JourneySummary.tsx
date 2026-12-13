@@ -8,10 +8,12 @@ import type { JourneySummaryProps } from "./JourneySummary.types";
 
 /**
  * The journey's plan at a glance, in one card: what and where they'll study,
- * when, and how it's paid for. Always visible (never behind a toggle) so the
+ * when, how it's paid for, and any notes. Always visible (never behind a toggle) so the
  * operator doesn't have to go looking for the facts the checklist is about.
  */
 export function JourneySummary({ journey, onEdit }: JourneySummaryProps) {
+  // Only the detail shape carries notes; list rows don't.
+  const notes = "notes" in journey ? journey.notes : "";
   const budget = journey.budget_amount
     ? `${journey.budget_amount} ${journey.budget_currency}`.trim()
     : null;
@@ -61,6 +63,7 @@ export function JourneySummary({ journey, onEdit }: JourneySummaryProps) {
             }
           />
         </SimpleGrid>
+        {notes ? <ProfileField label="Notes" value={notes} /> : null}
       </Stack>
     </Paper>
   );

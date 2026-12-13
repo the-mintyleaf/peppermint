@@ -49,7 +49,7 @@ function matches(journey: ApplicantJourney, query: string): boolean {
 export function JourneyRail({
   applicantId,
   journeys,
-  worklists,
+  checklists,
   awaitingReply,
   selectedId,
   truncated,
@@ -67,15 +67,15 @@ export function JourneyRail({
     };
   }, [journeys, query]);
 
-  const worklistFor = (journeyId: string) =>
-    worklists.find((w) => w.journey === journeyId);
+  const checklistFor = (journeyId: string) =>
+    checklists.find((w) => w.journey === journeyId);
   const renderItems = (items: ApplicantJourney[]) => (
     <ul className={classes.railList}>
       {items.map((journey) => (
         <li key={journey.id}>
           <JourneyRailItem
             journey={journey}
-            worklist={worklistFor(journey.id)}
+            checklist={checklistFor(journey.id)}
             awaitingReply={awaitingReply?.has(journey.id) ?? false}
             selected={journey.id === selectedId}
             onSelect={() => onSelect(journey.id)}
@@ -96,7 +96,7 @@ export function JourneyRail({
           leftSection={<PlusIcon size={14} aria-hidden />}
           onClick={onCreate}
         >
-          New journey
+          Add journey
         </Button>
       </Group>
       {journeys.length >= SEARCH_FROM ? (
@@ -142,7 +142,7 @@ export function JourneyRail({
 
 function JourneyRailItem({
   journey,
-  worklist,
+  checklist,
   awaitingReply,
   selected,
   onSelect,
@@ -152,9 +152,9 @@ function JourneyRailItem({
     journey.target_institution_name ||
     journey.target_program_name ||
     "Not detailed yet";
-  const progress = worklist
-    ? `${worklist.progress.resolved} of ${worklist.progress.total} done`
-    : "No worklist";
+  const progress = checklist
+    ? `Checklist ${checklist.progress.resolved}/${checklist.progress.total}`
+    : "No checklist yet";
 
   return (
     <UnstyledButton

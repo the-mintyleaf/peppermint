@@ -6,8 +6,8 @@ import type { Checklist } from "@/modules/admin/checklists/checklists.types";
 
 export interface JourneyPaneProps {
   journeyId: string;
-  /** The journey's active worklist from the shared list, for the section count. */
-  worklist: Checklist | undefined;
+  /** The journey's active checklist from the shared list, for the section count. */
+  checklist: Checklist | undefined;
   section: JourneySection;
   onSectionChange: (section: JourneySection) => void;
   onEdit: (journeyId: string) => void;

@@ -101,9 +101,10 @@ function journeyActions(
     .map((j) => ({
       kind: "journey_incomplete",
       label: `Set the destination for the journey added ${shortDate(j.created_at)}`,
-      detail: "Setting one creates its worklist",
+      detail: "Then choose its checklist",
       tone: "blue",
-      target: toJourney(j.id),
+      // The Checklist section asks for the destination and the checklist together.
+      target: toJourney(j.id, "worklist"),
     }));
   // Without the worklists, "missing" can't be told from "not loaded yet".
   if (!worklists) return incomplete;
@@ -112,7 +113,7 @@ function journeyActions(
     .filter((j) => j.target_country && !byJourney.has(j.id))
     .map((j) => ({
       kind: "worklist_missing",
-      label: `Set up a worklist: ${j.target_country}`,
+      label: `Choose a checklist: ${j.target_country}`,
       tone: "blue",
       target: toJourney(j.id, "worklist"),
     }));
@@ -237,7 +238,7 @@ export function useApplicantNextActions(
     remindersOn && reminders.isError ? "reminders" : null,
     offers.isError ? "offers" : null,
     journeys.isError ? "journeys" : null,
-    worklists.isError ? "worklists" : null,
+    worklists.isError ? "checklists" : null,
     caps.fileReview && files.failedOwners.length > 0 ? "files" : null,
   ].filter((s): s is string => s !== null);
 

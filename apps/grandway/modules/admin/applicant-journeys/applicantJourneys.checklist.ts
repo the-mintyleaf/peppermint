@@ -11,7 +11,7 @@ import type { ChecklistStart } from "./applicantJourneys.types";
 /**
  * Shared `QueryParams` for reading a single journey's checklist(s). Used by the
  * Profile Building "does this journey have a checklist yet?" check
- * (`JourneyStageSwitch.hooks.ts` → `useWorklistPrompt`) and the journey's
+ * (`JourneyStageSwitch.hooks.ts` → `useChecklistPrompt`) and the journey's
  * Checklist panel (`JourneyChecklistPanel`), so they hit the same
  * `checklistQueryKeys.list` cache entry — creating one refreshes the others. A
  * journey has at most one *active* checklist (one per applicant,

@@ -3,20 +3,11 @@
 import { notifications, useQuery } from "@peppermint/ui";
 import { useAppMutation } from "@peppermint/admin";
 import type { QueryParams } from "@peppermint/admin";
-// Concrete-file imports of the `checklists` module (never its barrel). In the
-// journey context the backend `checklist` is surfaced as the journey's
-// "worklist" (its items are the checklist that comes from it), so creation is
-// wrapped with journey-facing copy rather than checklists' own "Checklist
-// created." (`useCreateJourneyWorklist` below).
-import {
-  activateChecklist,
-  createChecklist,
-} from "@/modules/admin/checklists/checklists.api";
+// Concrete-file imports of the `checklists` module (never its barrel): a
+// journey's checklist is started from here (`useAddJourney`,
+// `useSetUpJourneyChecklist`), so its cache keys are invalidated here too.
 import { checklistQueryKeys } from "@/modules/admin/checklists/checklists.queryKeys";
-import type {
-  ChecklistDetail,
-  CreateChecklistPayload,
-} from "@/modules/admin/checklists/checklists.types";
+import type { ChecklistDetail } from "@/modules/admin/checklists/checklists.types";
 import {
   changeJourneyStage,
   closeJourney,
@@ -93,40 +84,11 @@ function invalidateKeysFor(journeyId: string) {
 }
 
 /**
- * Create a journey's worklist. Same backend entity as a `checklist`, but the
- * journey UI speaks of a "worklist" linked to the journey — its items are the
- * checklist that comes from it — so this wraps `createChecklist` with
- * journey-facing copy instead of reusing checklists' own "Checklist created."
- */
-export function useCreateJourneyWorklist() {
-  return useAppMutation<ChecklistDetail, CreateChecklistPayload>({
-    // Create, then activate. `POST /checklists/` with a `title` and no
-    // `template` starts the checklist as a **draft** (`API.md` §2.2), and every
-    // per-journey read filters `status=active` — so a bare create reported
-    // success and then showed nothing, because the new worklist was invisible
-    // to the query that was meant to display it. Activation is the documented
-    // second half of the blank-checklist path (`API.md` §2.5: "this only ever
-    // applies to a blank checklist"), so the button now delivers what it
-    // promises: a usable worklist.
-    mutationFn: async (body) => {
-      const created = await createChecklist(body);
-      return created.status === "draft"
-        ? await activateChecklist(created.id)
-        : created;
-    },
-    successMessage: "Worklist created for this journey.",
-    errorTitle: "Couldn't create worklist",
-    invalidateKeys: [checklistQueryKeys.lists()],
-  });
-}
-
-/**
- * Plain stage change — no worklist side effect. Moving to Profile Building used
- * to silently create a blank worklist titled "Profile Building", which took the
- * template choice away from the person making the move. The stage switch now
- * asks instead: it checks for an existing worklist and, when there is none,
- * opens the create form (`JourneyStageSwitch.hooks.ts` →
- * `useWorklistPrompt`), so the template-vs-blank decision stays with staff.
+ * Plain stage change — no checklist side effect. The stage switch asks
+ * instead: on a move into Profile Building it checks for an existing checklist
+ * and, when there is none, opens the checklist chooser
+ * (`JourneyStageSwitch.hooks.ts` → `useChecklistPrompt`), so the choice stays
+ * with staff.
  */
 export function useChangeJourneyStage(journeyId: string) {
   return useAppMutation<unknown, JourneyStageChangePayload>({

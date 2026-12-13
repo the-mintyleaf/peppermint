@@ -4,8 +4,8 @@ import type { Checklist } from "@/modules/admin/checklists/checklists.types";
 export interface JourneyRailProps {
   applicantId: string;
   journeys: ApplicantJourney[];
-  /** Active worklists, matched to their journey by `journey`. */
-  worklists: Checklist[];
+  /** Active checklists, matched to their journey by `journey`. */
+  checklists: Checklist[];
   /** Journeys with an offer awaiting the applicant's reply. */
   awaitingReply?: ReadonlySet<string>;
   selectedId: string | null;
@@ -16,7 +16,7 @@ export interface JourneyRailProps {
 
 export interface JourneyRailItemProps {
   journey: ApplicantJourney;
-  worklist: Checklist | undefined;
+  checklist: Checklist | undefined;
   awaitingReply: boolean;
   selected: boolean;
   onSelect: () => void;

@@ -1,46 +1,72 @@
 "use client";
 
-import { useState } from "react";
 import {
   Alert,
-  Box,
   Button,
   Center,
-  Collapse,
   Group,
   Loader,
   SegmentedControl,
   Stack,
   Text,
   Title,
-  UnstyledButton,
 } from "@peppermint/ui";
-import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
-import { CaretRightIcon } from "@phosphor-icons/react/dist/csr/CaretRight";
-import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { SealCheckIcon } from "@phosphor-icons/react/dist/csr/SealCheck";
 
 import { QueryErrorState } from "@/components/QueryErrorState";
 import type { JourneySection } from "@/lib/applicantLinks";
+import { JourneySummary } from "@/modules/admin/applicant-journeys/_shared/JourneySummary";
 import { useJourneyDetail } from "@/modules/admin/applicant-journeys/applicantJourneys.hooks";
+import { OUTCOME_LABELS } from "@/modules/admin/applicant-journeys/applicantJourneys.labels";
+import type { ApplicantJourneyDetail } from "@/modules/admin/applicant-journeys/applicantJourneys.types";
 import { JourneyChecklistPanel } from "@/modules/admin/applicant-journeys/pages/detail/components/JourneyChecklistPanel";
 import { JourneyHistoryPanel } from "@/modules/admin/applicant-journeys/pages/detail/components/JourneyHistoryPanel";
-import { JourneyOverviewPanel } from "@/modules/admin/applicant-journeys/pages/detail/components/JourneyOverviewPanel";
 import { JourneyStageSwitch } from "@/modules/admin/applicant-journeys/pages/list/components/JourneyStageSwitch";
 import { FilesPanel } from "@/modules/admin/uploaded-files/_shared/FilesPanel";
 
 import type { JourneyPaneProps } from "./JourneyPane.types";
 
+/** How an ended or paused journey stands — said once, under the plan, never hidden. */
+function LifecycleNote({ journey }: { journey: ApplicantJourneyDetail }) {
+  if (journey.stage === "deferred") {
+    return (
+      <Alert color="yellow" variant="light" p="sm">
+        <Text size="xs">
+          Deferred to {journey.deferred_to_intake || "a later intake"}
+          {journey.deferment_reason ? ` — ${journey.deferment_reason}` : ""}.
+          Reopen it from the stage menu to carry on.
+        </Text>
+      </Alert>
+    );
+  }
+  if (journey.stage === "completed" || journey.stage === "closed") {
+    const outcome = journey.outcome ? OUTCOME_LABELS[journey.outcome] : null;
+    return (
+      <Alert
+        color={journey.stage === "completed" ? "green" : "gray"}
+        variant="light"
+        p="sm"
+      >
+        <Text size="xs">
+          {journey.stage === "completed" ? "Completed" : "Closed"}
+          {outcome ? ` — ${outcome}` : ""}
+          {journey.closure_reason ? `: ${journey.closure_reason}` : ""}.
+        </Text>
+      </Alert>
+    );
+  }
+  return null;
+}
+
 /**
- * One journey with everything it owns: its stage (with Defer, Close and
- * Reopen inside the switch), then its worklist, offers, files and history
- * behind a section switch, so a long worklist never pushes the rest out of
- * reach. Reads the journey's detail, which the stage switch, the worklist
- * panel and Edit all need.
+ * One journey, read top to bottom: where to and its stage (the levers beside
+ * it), the plan in one always-visible card, how it ended if it has, then its
+ * checklist, offers, files and history behind one section switch — so a long
+ * checklist never pushes the rest out of reach.
  */
 export function JourneyPane({
   journeyId,
-  worklist,
+  checklist,
   section,
   onSectionChange,
   onEdit,
@@ -48,7 +74,6 @@ export function JourneyPane({
   onRecordOffer,
   offerCount,
 }: JourneyPaneProps) {
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const {
     data: journey,
     isLoading,
@@ -74,19 +99,12 @@ export function JourneyPane({
     );
   }
 
-  const subtitle = [
-    journey.target_institution_name,
-    journey.target_program_name,
-    journey.preferred_intake,
-  ]
-    .filter(Boolean)
-    .join(" · ");
   const sections: { value: JourneySection; label: string }[] = [
     {
       value: "worklist",
-      label: worklist
-        ? `Worklist ${worklist.progress.resolved}/${worklist.progress.total}`
-        : "Worklist",
+      label: checklist
+        ? `Checklist ${checklist.progress.resolved}/${checklist.progress.total}`
+        : "Checklist",
     },
     {
       value: "offers",
@@ -104,7 +122,9 @@ export function JourneyPane({
             {journey.target_country || "Destination not decided"}
           </Title>
           <Text size="xs" c="dimmed">
-            {subtitle || "Objective not detailed yet"}
+            {journey.preferred_intake
+              ? `Intake ${journey.preferred_intake}`
+              : "Intake not set"}
           </Text>
         </Stack>
         <Group gap="xs" wrap="wrap">
@@ -119,57 +139,11 @@ export function JourneyPane({
               Record offer
             </Button>
           ) : null}
-          <Button
-            size="xs"
-            variant="subtle"
-            leftSection={<PencilSimpleIcon size={14} aria-hidden />}
-            onClick={() => onEdit(journey.id)}
-          >
-            Edit journey
-          </Button>
         </Group>
       </Group>
 
-      <Box>
-        <UnstyledButton
-          onClick={() => setDetailsOpen((open) => !open)}
-          aria-expanded={detailsOpen}
-        >
-          <Group gap={4}>
-            {detailsOpen ? (
-              <CaretDownIcon size={14} aria-hidden />
-            ) : (
-              <CaretRightIcon size={14} aria-hidden />
-            )}
-            <Text size="xs" fw={600} c="dimmed">
-              Journey details
-            </Text>
-          </Group>
-        </UnstyledButton>
-        <Collapse expanded={detailsOpen}>
-          <Box pt="sm">
-            <JourneyOverviewPanel journey={journey} />
-          </Box>
-        </Collapse>
-      </Box>
-
-      {!journey.target_country ? (
-        <Alert color="blue" variant="light" p="sm">
-          <Group justify="space-between" gap="sm">
-            <Text size="xs">
-              This journey has no destination yet. Setting one creates its
-              worklist from that country&apos;s template.
-            </Text>
-            <Button
-              size="xs"
-              variant="default"
-              onClick={() => onEdit(journey.id)}
-            >
-              Edit journey
-            </Button>
-          </Group>
-        </Alert>
-      ) : null}
+      <JourneySummary journey={journey} onEdit={() => onEdit(journey.id)} />
+      <LifecycleNote journey={journey} />
 
       <SegmentedControl
         size="xs"
