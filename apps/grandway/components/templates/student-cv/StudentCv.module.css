@@ -1,0 +1,374 @@
+/* The CV's print styles. Sizes are physical (mm / pt): this is paper, drawn 1:1
+   on screen. Text colours are print colours on white paper. The overflow marks
+   are editor UI, so they use theme colours and never print. */
+
+/* ── Sheet ─────────────────────────────────────────────────────────────── */
+
+.page {
+  position: relative;
+  box-sizing: border-box;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  font-family: var(--cv-font);
+  font-size: 10pt;
+  line-height: 1.4;
+  /* Keep the Modern sidebar's tint when "background graphics" is off. */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.page :where(h1, h2, h3, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+
+.page :where(ul) {
+  list-style: none;
+}
+
+/* Everything between the two page gaps. Its height is set inline. */
+.body {
+  display: flex;
+  box-sizing: border-box;
+}
+
+.column {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  padding: var(--cv-pad-y) var(--cv-pad-x);
+}
+
+.column[data-variant="classic"] {
+  --cv-pad-x: 18mm;
+  --cv-pad-y: 16mm;
+  flex: 1;
+}
+
+.column[data-variant="main"] {
+  --cv-pad-x: 12mm;
+  --cv-pad-y: 14mm;
+  flex: 0 0 148mm;
+}
+
+.column[data-variant="wide"] {
+  --cv-pad-x: 12mm;
+  --cv-pad-y: 14mm;
+  flex: 1;
+}
+
+.column[data-variant="sidebar"] {
+  --cv-pad-x: 8mm;
+  --cv-pad-y: 8mm;
+  flex: 0 0 62mm;
+  background: color-mix(in srgb, var(--cv-accent) 10%, white);
+  font-size: 9pt;
+}
+
+/* The usable box: what is left of the sheet after the gaps and the margins. */
+.frame {
+  position: relative;
+  height: 100%;
+}
+
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 6mm;
+}
+
+/* ── Name, contact, photo ──────────────────────────────────────────────── */
+
+.classicHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8mm;
+}
+
+.headerText {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-size: 22pt;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.page[data-layout="modern"] .name {
+  font-size: 24pt;
+}
+
+.namePlaceholder {
+  color: #b5b5b5;
+}
+
+.contactLine {
+  margin-top: 2mm;
+  color: #555555;
+  font-size: 9pt;
+  overflow-wrap: anywhere;
+}
+
+.contactLine + .contactLine {
+  margin-top: 0.5mm;
+}
+
+.photo {
+  display: block;
+  flex: none;
+  object-fit: cover;
+}
+
+.photo[data-shape="rect"] {
+  width: 30mm;
+  height: 38mm;
+}
+
+.photo[data-shape="circle"] {
+  width: 36mm;
+  height: 36mm;
+  margin: 0 auto;
+  border-radius: 50%;
+}
+
+.runningHeader {
+  color: #555555;
+  font-size: 9pt;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5mm;
+}
+
+.detailLabel {
+  color: #555555;
+  font-size: 8pt;
+}
+
+.detailValue {
+  overflow-wrap: anywhere;
+}
+
+/* ── Sections ──────────────────────────────────────────────────────────── */
+
+.sectionHeading {
+  margin-bottom: 2.5mm;
+  color: var(--cv-accent);
+  font-size: 11pt;
+  font-weight: 700;
+  letter-spacing: 0.6pt;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.page[data-layout="classic"] .sectionHeading {
+  padding-bottom: 1mm;
+  border-bottom: 0.75pt solid var(--cv-accent);
+}
+
+.page[data-layout="modern"] .sectionHeading::before {
+  display: block;
+  width: 6mm;
+  height: 2pt;
+  margin-bottom: 1.5mm;
+  background: var(--cv-accent);
+  content: "";
+}
+
+.prose {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.entries {
+  display: flex;
+  flex-direction: column;
+  gap: 3mm;
+}
+
+.entryHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4mm;
+}
+
+.entryTitle {
+  min-width: 0;
+  font-size: 10.5pt;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.entryDate {
+  flex: none;
+  color: #555555;
+  font-size: 9pt;
+  white-space: nowrap;
+}
+
+.entrySubtitle {
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.entryBody {
+  margin-top: 0.5mm;
+  overflow-wrap: anywhere;
+}
+
+.bullets {
+  margin-top: 1mm;
+  padding-left: 4mm;
+  list-style: disc;
+}
+
+/* Modern work experience: a small accent dot per job, joined by a faint line. */
+.page[data-layout="modern"] .timeline > * {
+  position: relative;
+  padding-left: 5mm;
+}
+
+.page[data-layout="modern"] .timeline > *::before {
+  position: absolute;
+  top: 1.2mm;
+  left: 0;
+  width: 1.8mm;
+  height: 1.8mm;
+  border-radius: 50%;
+  background: var(--cv-accent);
+  content: "";
+}
+
+.page[data-layout="modern"] .timeline > *:not(:last-child)::after {
+  position: absolute;
+  top: 4mm;
+  bottom: -2.5mm;
+  left: 0.75mm;
+  width: 0.3mm;
+  background: color-mix(in srgb, var(--cv-accent) 30%, white);
+  content: "";
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+}
+
+.languagesBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5mm;
+}
+
+.tests {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9pt;
+}
+
+.tests th {
+  padding: 0.8mm 1.5mm;
+  border-bottom: 0.75pt solid #555555;
+  color: #555555;
+  font-weight: 400;
+  text-align: left;
+}
+
+.tests td {
+  padding: 0.8mm 1.5mm;
+  border-bottom: 0.5pt solid #d9d9d9;
+}
+
+.tests :where(th, td):first-child {
+  padding-left: 0;
+}
+
+.testOverall {
+  font-weight: 700;
+}
+
+.testMeta {
+  color: #555555;
+  font-size: 8pt;
+}
+
+.references {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3mm 8mm;
+}
+
+.referenceName {
+  font-weight: 700;
+}
+
+.meta {
+  color: #555555;
+  font-size: 9pt;
+  overflow-wrap: anywhere;
+}
+
+/* ── Screen-only: the empty hint and the overflow marks ────────────────── */
+
+.hint {
+  color: #8a8a8a;
+}
+
+/* From the cut down: a dashed line, then the area that will not print. */
+.cut {
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  right: calc(-1 * var(--cv-pad-x));
+  left: calc(-1 * var(--cv-pad-x));
+  height: 300mm;
+  border-top: 2px dashed var(--mantine-color-red-6);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--mantine-color-red-6) 22%, transparent) 0 2px,
+    transparent 2px 8px
+  );
+  pointer-events: none;
+}
+
+.badge {
+  position: absolute;
+  z-index: 3;
+  top: 3mm;
+  left: 50%;
+  max-width: 180mm;
+  padding: 1.5mm 3mm;
+  transform: translateX(-50%);
+  border: 1px solid var(--mantine-color-red-6);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-red-0);
+  color: var(--mantine-color-red-9);
+  font-family: var(--mantine-font-family);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+@media print {
+  .screenOnly,
+  .cut,
+  .badge {
+    display: none !important;
+  }
+
+  /* Cut at the usable height, exactly where the screen draws the line. */
+  .frame {
+    overflow: hidden;
+  }
+}

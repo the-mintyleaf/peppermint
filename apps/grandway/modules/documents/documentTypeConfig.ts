@@ -12,7 +12,11 @@ import {
   CertificateForm,
   CertificateTemplate,
 } from "./document-types/student-certificate";
-import { CvForm, CvTemplate } from "./document-types/student-cv";
+import {
+  CvBuilderConfigBar,
+  CvBuilderForm,
+  CvTemplate,
+} from "./document-types/student-cv";
 import {
   CvStandardForm,
   CvStandardTemplate,
@@ -474,9 +478,12 @@ export const documentTypeRegistry: Record<DocumentType, DocumentTypeConfig> = {
     label: "CV",
     uniquePerStudent: true,
     requiresStudent: true,
-    Form: CvForm,
+    Form: CvBuilderForm,
     Template: CvTemplate,
-    ConfigBar: PageLayoutConfigBar,
+    ConfigBar: CvBuilderConfigBar,
+    formModalSize: 960,
+    // The builder's layout. Older (v1) CVs read as v2 defaults, so nothing branches on it.
+    templateVersion: "2",
   },
   "student-cv-standard": {
     type: "student-cv-standard",
