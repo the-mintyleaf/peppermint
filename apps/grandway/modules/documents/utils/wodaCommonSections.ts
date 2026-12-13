@@ -8,12 +8,9 @@
  * live in the letter's Customizations panel (`document-types/woda-config-bar`).
  */
 
+import { LIVING_HONORIFICS, PERSON_HONORIFICS } from "./honorifics";
 import type { WodaField, WodaSection } from "./wodaFormSchema";
 import { WODA_DEFAULT_SIGNER_POST } from "./wodaDefaults";
-
-/** Honorifics printed verbatim on the document — suggestions, not a closed set.
- *  "Late" prefixes a deceased person (several templates branch on it). */
-export const HONORIFICS = ["Mr.", "Mrs.", "Ms.", "Miss", "Dr.", "Er.", "Late"];
 
 /** Kinship/relationship terms printed verbatim — suggestions, not a closed set. */
 export const RELATIONS = [
@@ -39,17 +36,21 @@ export const EARNING_GUARDIAN_OPTIONS = [
   { label: "Mother", value: "mother" },
 ];
 
-/** Honorific picker (accepts a custom value) paired half-width with a name. */
+/**
+ * Honorific picker (accepts a custom value) paired half-width with a name. Offers
+ * "Late" unless `living` — set it for the person the letter is about.
+ */
 export function honorificField(
   name: string,
   label: string,
   defaultValue?: string,
+  opts: { living?: boolean } = {},
 ): WodaField {
   return {
     name,
     label,
     control: "combobox",
-    options: HONORIFICS,
+    options: opts.living ? LIVING_HONORIFICS : PERSON_HONORIFICS,
     placeholder: "Mr.",
     defaultValue,
     half: true,
@@ -75,7 +76,9 @@ export function applicantSection(
   opts: { gender?: boolean; address?: boolean } = {},
 ): WodaSection {
   const fields: WodaField[] = [
-    honorificField("applicant_honorific", "Honorific", "Mr."),
+    honorificField("applicant_honorific", "Honorific", "Mr.", {
+      living: true,
+    }),
     nameField("applicant_name", "Applicant name", {
       required: true,
       placeholder: "Ram Bahadur Shrestha",

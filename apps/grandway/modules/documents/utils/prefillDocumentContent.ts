@@ -144,7 +144,7 @@ const FEMALE_HONORIFICS = ["mrs.", "mrs", "ms.", "ms", "miss"];
 
 /**
  * The honorific for the applicant's gender. A man is "Mr."; a woman keeps a
- * female honorific she already has (the affidavit's stock "Miss") and otherwise
+ * female honorific she already has (an older letter's "Miss") and otherwise
  * gets "Ms." — marital status is not on the file, and "Ms." does not need it.
  * Any other value ("Dr.", "Late", a custom one) is left alone, as is everything
  * for a gender the file does not state.
