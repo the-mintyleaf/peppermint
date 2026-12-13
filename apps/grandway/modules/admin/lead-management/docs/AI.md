@@ -12,7 +12,7 @@ applicants. Contract: `docs/backend/lead-management/INTEGRATION.md` (v1.5.0,
 - ContainedModule (one route; the lead opens in a drawer, never its own page).
 - Route `/admin/lead-management` → `app/admin/lead-management/page.tsx` →
   `ModuleLeadManagement` (`pages/list/LeadManagementBoard.tsx`, via `index.ts`).
-- Deep links: `?lead=<id>` opens `LeadDetailDrawer` (notifications link here);
+- Deep links: `?new=lead` opens the Add lead form on arrival and is then removed from the URL (the dashboard's "New lead" button links here; uses `ModalTableShell`'s `defaultCreateModalOpen`); `?lead=<id>` opens `LeadDetailDrawer` (notifications link here);
   `?q=<name>` seeds the search (global search). Both read every render.
 
 ## Files

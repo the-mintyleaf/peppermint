@@ -6,6 +6,8 @@
  */
 export const DASHBOARD_LINKS = {
   leads: "/admin/lead-management",
+  /** Opens the lead board with its "Add lead" form already open (`?new=lead`). */
+  newLead: "/admin/lead-management?new=lead",
   applicants: "/admin/applicants",
   newApplicant: "/admin/applicants/new",
   journeys: "/admin/applicant-journeys",

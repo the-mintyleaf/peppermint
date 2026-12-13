@@ -94,6 +94,7 @@ export function UsersModule() {
 
 ### Modal & Form Props
 
+- `defaultCreateModalOpen?: boolean` — open the create modal on first render (default: `false`). Read once, on mount; use it for a deep link that means "start a new record"
 - `modalWidth?: number | string` — modal width (default: `"md"`)
 - `createModalTitle?: string` — "New X" by default
 - `editModalTitle?: string` — "Edit X" by default

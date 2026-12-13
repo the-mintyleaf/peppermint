@@ -65,6 +65,11 @@ export type ModalTableShellProps<
   | "disableEditButton"
   | "disableDeleteButton"
 > & {
+  /**
+   * Open the create modal on first render — for a link from another page that
+   * means "start a new record" (e.g. a dashboard button). Read once, on mount.
+   */
+  defaultCreateModalOpen?: boolean;
   modalWidth?: number | string;
   createModalTitle?: string;
   editModalTitle?: string;
