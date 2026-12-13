@@ -14,6 +14,7 @@ import {
   Title,
 } from "@peppermint/ui";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
+import { ProfileSection } from "@/components/profile";
 import { QueryErrorState } from "@/components/QueryErrorState";
 import { journeyWorkspaceHref } from "@/lib/applicantLinks";
 import {
@@ -27,9 +28,10 @@ import { JourneySummary } from "../JourneySummary";
 import type { JourneyPanelProps } from "./ApplicantJourneyDrawer.types";
 
 /**
- * One journey, top to bottom in the order it is read: where to and which
- * stage, the plan, then the checklist that is the actual work. Offers, files
- * and history stay on the applicant's profile, one link away.
+ * One journey, read top to bottom: the journey itself (where to, intake,
+ * stage) as the one main heading, then three titled sections split by
+ * dividers — Journey details, Checklist (the actual work), and a link to the
+ * profile for offers, files and history.
  */
 export function JourneyPanel({ journeyId }: JourneyPanelProps) {
   const [editing, setEditing] = useState(false);
@@ -75,23 +77,25 @@ export function JourneyPanel({ journeyId }: JourneyPanelProps) {
         <JourneyStageSwitch journey={journey} fullWidth={false} />
       </Group>
 
+      <Divider />
       <JourneySummary journey={journey} onEdit={() => setEditing(true)} />
 
       <Divider />
       <JourneyChecklistPanel journey={journey} />
 
       <Divider />
-      <Anchor
-        size="xs"
-        component={Link}
-        href={journeyWorkspaceHref(journey.applicant.id, journey.id)}
-        style={{ alignSelf: "flex-start" }}
-      >
-        <Group gap={4} wrap="nowrap">
-          Offers, files and history on the applicant&apos;s profile
-          <ArrowSquareOutIcon size={13} aria-hidden />
-        </Group>
-      </Anchor>
+      <ProfileSection title="On the applicant's profile">
+        <Anchor
+          size="sm"
+          component={Link}
+          href={journeyWorkspaceHref(journey.applicant.id, journey.id)}
+        >
+          <Group gap={4} wrap="nowrap">
+            Offers, files and history
+            <ArrowSquareOutIcon size={13} aria-hidden />
+          </Group>
+        </Anchor>
+      </ProfileSection>
 
       {/* Edits from the detail fetch, never a list row: PATCH replaces
           `notes`, which the list shape omits. */}

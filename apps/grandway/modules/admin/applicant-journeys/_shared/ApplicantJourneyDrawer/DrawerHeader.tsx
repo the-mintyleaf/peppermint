@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Divider,
-  Group,
-  Stack,
-  Text,
-  Title,
-  UnstyledButton,
-} from "@peppermint/ui";
+import { Divider, Group, Stack, Text, UnstyledButton } from "@peppermint/ui";
 import { CaretLeftIcon } from "@phosphor-icons/react/dist/csr/CaretLeft";
 import type { DrawerHeaderProps } from "./ApplicantJourneyDrawer.types";
 import classes from "./ApplicantJourneyDrawer.module.css";
@@ -19,9 +12,10 @@ function activeLine(count: number | null): string | null {
 }
 
 /**
- * The drawer's heading on every view: whose journeys these are, how many are
- * still running, and — away from the list — the way back to it, named as such.
- * A divider closes it off from the view below.
+ * The drawer's navigation row on every view — deliberately small, so the
+ * journey below stays the main heading: whose journeys these are, how many are
+ * still running, and (away from the list) the way back, named as such. A
+ * divider closes it off from the view below.
  */
 export function DrawerHeader({
   applicantName,
@@ -31,9 +25,9 @@ export function DrawerHeader({
 }: DrawerHeaderProps) {
   const heading = (
     <Stack gap={0} style={{ minWidth: 0 }}>
-      <Title order={4} lineClamp={1}>
+      <Text size="sm" fw={700} lineClamp={1}>
         {applicantName}
-      </Title>
+      </Text>
       <Text size="xs" c="dimmed">
         {onBack ? "Back to all journeys" : "All journeys"}
       </Text>
@@ -42,7 +36,7 @@ export function DrawerHeader({
   const status = activeLine(activeCount);
 
   return (
-    <Stack gap="md">
+    <Stack gap="lg">
       <Group justify="space-between" align="center" wrap="nowrap" gap="md">
         {onBack ? (
           <UnstyledButton
@@ -51,7 +45,7 @@ export function DrawerHeader({
             aria-label={`Back to all of ${applicantName}'s journeys`}
           >
             <Group gap="xs" wrap="nowrap">
-              <CaretLeftIcon size={16} aria-hidden />
+              <CaretLeftIcon size={14} aria-hidden />
               {heading}
             </Group>
           </UnstyledButton>
@@ -60,7 +54,7 @@ export function DrawerHeader({
         )}
         <Group gap="sm" wrap="nowrap" style={{ flexShrink: 0 }}>
           {status ? (
-            <Text size="sm" c="dimmed">
+            <Text size="xs" c="dimmed">
               {status}
             </Text>
           ) : null}

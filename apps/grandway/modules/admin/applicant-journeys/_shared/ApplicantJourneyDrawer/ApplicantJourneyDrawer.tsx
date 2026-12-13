@@ -94,7 +94,7 @@ function DrawerBody({
     (current.kind === "add" && journeys.length > 0);
 
   return (
-    <Stack gap="md">
+    <Stack gap="lg">
       <DrawerHeader
         applicantName={applicantName}
         activeCount={

@@ -11,17 +11,15 @@ import {
   UnstyledButton,
 } from "@peppermint/ui";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
-import { CaretRightIcon } from "@phosphor-icons/react/dist/csr/CaretRight";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
-import { ProfileField } from "@/components/profile";
+import { ProfileField, ProfileSection } from "@/components/profile";
 import { STUDY_LEVEL_LABELS } from "../../applicantJourneys.labels";
 import type { JourneySummaryProps } from "./JourneySummary.types";
 
 /**
- * The journey's plan, folded by default: a "Journey details" heading with one
- * line of what's on file, opening to every fact — what and where they'll
- * study, when, how it's paid for, and any notes. Folded, so the checklist
- * below stays the first thing worked; one click when the facts are needed.
+ * "Journey details" as a titled section (Edit on its heading line), folded to
+ * one line of what's on file; "Show all" opens every fact — what and where
+ * they'll study, when, how it's paid for, and any notes.
  */
 export function JourneySummary({ journey, onEdit }: JourneySummaryProps) {
   const [open, setOpen] = useState(false);
@@ -41,33 +39,10 @@ export function JourneySummary({ journey, onEdit }: JourneySummaryProps) {
       .join(" · ") || "Program and institution not set";
 
   return (
-    <Stack gap="sm">
-      <Group justify="space-between" wrap="nowrap" align="flex-start">
-        <UnstyledButton
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          aria-controls={regionId}
-          style={{ minWidth: 0 }}
-        >
-          <Group gap="xs" wrap="nowrap" align="flex-start">
-            {open ? (
-              <CaretDownIcon size={14} aria-hidden style={{ marginTop: 3 }} />
-            ) : (
-              <CaretRightIcon size={14} aria-hidden style={{ marginTop: 3 }} />
-            )}
-            <Stack gap={0} style={{ minWidth: 0 }}>
-              <Text component="h3" size="sm" fw={700}>
-                Journey details
-              </Text>
-              {open ? null : (
-                <Text size="xs" c="dimmed" truncate>
-                  {preview}
-                </Text>
-              )}
-            </Stack>
-          </Group>
-        </UnstyledButton>
-        {onEdit ? (
+    <ProfileSection
+      title="Journey details"
+      action={
+        onEdit ? (
           <Button
             size="compact-xs"
             variant="subtle"
@@ -76,11 +51,33 @@ export function JourneySummary({ journey, onEdit }: JourneySummaryProps) {
           >
             Edit
           </Button>
-        ) : null}
-      </Group>
+        ) : undefined
+      }
+    >
+      <UnstyledButton
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls={regionId}
+      >
+        <Group justify="space-between" wrap="nowrap" gap="sm">
+          <Text size="sm" truncate>
+            {preview}
+          </Text>
+          <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
+            <Text size="xs" fw={600} c="var(--mantine-primary-color-filled)">
+              {open ? "Hide" : "Show all"}
+            </Text>
+            <CaretDownIcon
+              size={12}
+              aria-hidden
+              style={{ transform: open ? "rotate(180deg)" : undefined }}
+            />
+          </Group>
+        </Group>
+      </UnstyledButton>
 
       <Collapse expanded={open}>
-        <Stack gap="sm" pl="lg" id={regionId}>
+        <Stack gap="sm" pt="xs" id={regionId}>
           <SimpleGrid
             cols={{ base: 1, xs: 2 }}
             spacing="md"
@@ -106,6 +103,6 @@ export function JourneySummary({ journey, onEdit }: JourneySummaryProps) {
           {notes ? <ProfileField label="Notes" value={notes} /> : null}
         </Stack>
       </Collapse>
-    </Stack>
+    </ProfileSection>
   );
 }

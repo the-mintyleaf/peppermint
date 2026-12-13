@@ -2,15 +2,23 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Button, Center, Loader, Paper, Stack, Text } from "@peppermint/ui";
+import {
+  Button,
+  Center,
+  Group,
+  Loader,
+  Paper,
+  Progress,
+  Stack,
+  Text,
+} from "@peppermint/ui";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
-import { ProfilePanelHeader } from "@/components/profile";
+import { ProfileSection } from "@/components/profile";
 import { QueryErrorState } from "@/components/QueryErrorState";
 // Concrete-file / deep imports of the `checklists` module, never its barrel —
-// the checklist, its tickable items and the progress card already live there,
-// so the journey surfaces them rather than rebuilding.
-import { WorklistProgressCard } from "@/modules/admin/checklists/_shared/WorklistProgressCard";
+// the checklist and its tickable items already live there, so the journey
+// surfaces them rather than rebuilding.
 import {
   useChecklistDetail,
   useChecklistsList,
@@ -19,22 +27,57 @@ import { AddChecklistItemModal } from "@/modules/admin/checklists/pages/detail/c
 import { ChecklistItemsList } from "@/modules/admin/checklists/pages/detail/components/ChecklistItemsList";
 import { journeyChecklistListParams } from "../../../../applicantJourneys.checklist";
 import { SetUpChecklistForm } from "../../../../form/SetUpChecklistForm";
-import type { JourneyChecklistPanelProps } from "./JourneyChecklistPanel.types";
+import type {
+  JourneyChecklistPanelProps,
+  ProgressLineProps,
+} from "./JourneyChecklistPanel.types";
 
-function progressLine(resolved: number, total: number): string {
-  if (total === 0) return "No steps yet — add the first one";
-  return `${resolved} of ${total} ${total === 1 ? "step" : "steps"} done`;
+/**
+ * Where the checklist stands, said once: its name, one bar, and the two counts
+ * that matter (done overall, required done) — plus blocked, the one count that
+ * is a warning rather than a figure.
+ */
+function ProgressLine({ title, progress }: ProgressLineProps) {
+  const { total, resolved, required_total, required_resolved, blocked } =
+    progress;
+  const pct = total > 0 ? Math.round((resolved / total) * 100) : 0;
+  const done = total > 0 && resolved === total;
+
+  return (
+    <Stack gap={6}>
+      <Group justify="space-between" wrap="nowrap" gap="sm">
+        <Text size="sm" fw={600} truncate>
+          {title}
+        </Text>
+        <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
+          {total === 0 ? "No items yet" : `${resolved} of ${total} done`}
+        </Text>
+      </Group>
+      <Progress
+        value={pct}
+        size="sm"
+        color={done ? "green" : undefined}
+        aria-label={`Checklist ${pct}% done`}
+      />
+      <Text size="xs" c="dimmed">
+        Required: {required_resolved} of {required_total} done
+        {blocked > 0 ? (
+          <Text span size="xs" c="red">
+            {" "}
+            · {blocked} blocked
+          </Text>
+        ) : null}
+      </Text>
+    </Stack>
+  );
 }
 
 /**
- * The journey's checklist, worked in place — the same surface in the applicant
- * journey drawer and on the applicant's Journeys tab. Progress first, then the
- * steps (the `checklists` module's own `ChecklistItemsList`, so ticking here
- * and on the full page is one flow). A journey with no checklist gets the
- * chooser inline — no extra dialog between "there is none" and "set one up".
- *
- * The header renders in every state, so loading and error still say what the
- * panel is for.
+ * The journey's checklist as one titled section — the same in the applicant
+ * journey drawer and on the applicant's Journeys tab. Heading line carries
+ * Full page and Add item; below it the progress line, then the items (the
+ * `checklists` module's own `ChecklistItemsList`, so ticking here and on the
+ * full page is one flow). With no checklist, the chooser renders inline.
  */
 export function JourneyChecklistPanel({ journey }: JourneyChecklistPanelProps) {
   const [addOpen, setAddOpen] = useState(false);
@@ -49,42 +92,32 @@ export function JourneyChecklistPanel({ journey }: JourneyChecklistPanelProps) {
     listQuery.isLoading || (checklistRow !== null && detailQuery.isLoading);
 
   return (
-    <Stack gap="md">
-      <ProfilePanelHeader
-        title={checklist ? checklist.title : "Checklist"}
-        description={
-          checklist
-            ? progressLine(
-                checklist.progress.resolved,
-                checklist.progress.total,
-              )
-            : "The steps to follow on this journey"
-        }
-        action={
-          checklist ? (
-            <>
-              <Button
-                size="xs"
-                variant="subtle"
-                component={Link}
-                href={`/admin/checklists/${checklist.id}`}
-                rightSection={<ArrowSquareOutIcon size={14} aria-hidden />}
-              >
-                Full page
-              </Button>
-              <Button
-                size="xs"
-                variant="light"
-                leftSection={<PlusIcon size={14} aria-hidden />}
-                onClick={() => setAddOpen(true)}
-              >
-                Add item
-              </Button>
-            </>
-          ) : undefined
-        }
-      />
-
+    <ProfileSection
+      title="Checklist"
+      action={
+        checklist ? (
+          <>
+            <Button
+              size="compact-xs"
+              variant="subtle"
+              component={Link}
+              href={`/admin/checklists/${checklist.id}`}
+              rightSection={<ArrowSquareOutIcon size={12} aria-hidden />}
+            >
+              Full page
+            </Button>
+            <Button
+              size="compact-xs"
+              variant="light"
+              leftSection={<PlusIcon size={12} aria-hidden />}
+              onClick={() => setAddOpen(true)}
+            >
+              Add item
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
       {isLoading ? (
         <Center py="md">
           <Loader size="sm" aria-label="Loading checklist" />
@@ -107,18 +140,15 @@ export function JourneyChecklistPanel({ journey }: JourneyChecklistPanelProps) {
         </Paper>
       ) : detailQuery.isError || !checklist ? (
         <QueryErrorState
-          message="Couldn't load the checklist's steps."
+          message="Couldn't load the checklist's items."
           onRetry={() => detailQuery.refetch()}
           isRetrying={detailQuery.isRefetching}
         />
       ) : (
-        <>
-          <WorklistProgressCard
-            progress={checklist.progress}
-            title="Progress"
-          />
+        <Stack gap="lg">
+          <ProgressLine title={checklist.title} progress={checklist.progress} />
           <ChecklistItemsList checklist={checklist} />
-        </>
+        </Stack>
       )}
 
       {checklist ? (
@@ -128,6 +158,6 @@ export function JourneyChecklistPanel({ journey }: JourneyChecklistPanelProps) {
           onClose={() => setAddOpen(false)}
         />
       ) : null}
-    </Stack>
+    </ProfileSection>
   );
 }
