@@ -1,20 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Anchor, Badge, Group, Stack, Text } from "@peppermint/ui";
+import { Badge, Group, Stack, Text, UnstyledButton } from "@peppermint/ui";
+import { applicantWorkspaceHref } from "@/lib/applicantLinks";
 import {
   formatDueDate,
   formatDueDistance,
 } from "@/modules/admin/reminders/reminders.utils";
+import { DASHBOARD_LINKS } from "../dashboard.links";
 import type { ReminderRowViewProps } from "./ReminderRowView.types";
 
 /**
- * One due follow-up.
- *
- * An applicant has a detail route, so the whole row is the link. A client does
- * not — the directory opens records in a drawer from its list — so a
- * client-owned reminder links to that list, the same compromise `LeadRowView`
- * makes for leads.
+ * One due follow-up; the whole row is the link. An applicant's reminder opens
+ * that applicant. A client has no page of its own — the directory opens records
+ * in a drawer — so a client's reminder opens the client list.
  */
 export function ReminderRowView({
   reminder,
@@ -22,15 +21,20 @@ export function ReminderRowView({
   tone,
 }: ReminderRowViewProps) {
   const href = reminder.applicant
-    ? `/admin/applicants/${reminder.applicant}`
-    : "/admin/clients";
+    ? applicantWorkspaceHref(reminder.applicant)
+    : DASHBOARD_LINKS.clients;
 
   return (
-    <Anchor component={Link} href={href} underline="never" c="inherit">
-      <Group justify="space-between" wrap="nowrap" gap="xs">
-        <Stack gap={0} style={{ minWidth: 0 }}>
+    <UnstyledButton
+      component={Link}
+      href={href}
+      py="sm"
+      style={{ display: "block", width: "100%" }}
+    >
+      <Group justify="space-between" wrap="nowrap" gap="sm">
+        <Stack gap={2} style={{ minWidth: 0 }}>
           <Text size="sm" truncate>
-            {reminder.note}
+            {reminder.note || "No note"}
           </Text>
           <Text size="xs" c="dimmed" truncate>
             {reminder.owner_type === "applicant" ? "Applicant" : "Client"} · set
@@ -38,8 +42,8 @@ export function ReminderRowView({
           </Text>
         </Stack>
         <Stack gap={2} align="flex-end" style={{ flex: "none" }}>
-          {/* Colour plus the word — the badge says how late it is, not just red. */}
-          <Badge size="xs" radius="sm" color={tone}>
+          {/* The badge says how late in words; the colour only repeats it. */}
+          <Badge size="sm" radius="sm" variant="light" color={tone}>
             {formatDueDistance(reminder.due_date, today)}
           </Badge>
           <Text size="xs" c="dimmed">
@@ -47,6 +51,6 @@ export function ReminderRowView({
           </Text>
         </Stack>
       </Group>
-    </Anchor>
+    </UnstyledButton>
   );
 }

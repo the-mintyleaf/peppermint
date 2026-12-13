@@ -9,27 +9,14 @@ import { listReminders } from "@/modules/admin/reminders/reminders.api";
 import { dueRemindersKey } from "@/modules/admin/reminders/reminders.queryKeys";
 import { nepalToday } from "@/modules/admin/reminders/reminders.utils";
 import type { Reminder } from "@/modules/admin/reminders/reminders.types";
-import {
-  fetchActivity,
-  fetchBlockers,
-  fetchConversion,
-  fetchOutcomes,
-  fetchPipeline,
-  fetchSummary,
-  fetchToday,
-  fetchWorkload,
-} from "./dashboard.api";
+import { fetchPipeline, fetchSummary } from "./dashboard.api";
 import { dashboardQueryKeys } from "./dashboard.queryKeys";
-import type { DashboardTabValue } from "./dashboard.tabs";
 import type { DashboardFilters } from "./dashboard.types";
 
-// Eight INDEPENDENT hooks — never combined into one parent query. Each has its
-// own loading/error state so a slow section never blocks a fast one from
-// painting (FLOWS.md "Morning triage" step 2: "a client that awaits all eight
-// before painting discards the only reason they were split"). All eight take
-// the same `{fiscalYear, country}` filter pair (INTEGRATION.md §3 — one
-// shared, optional filter set across all eight endpoints); not every section
-// *honours* both (per-section notes in §7), but every section *accepts* them.
+// One hook per request — never combined into a parent query. Each card owns its
+// own loading/error state, so a slow section never blocks a fast one from
+// painting. The two dashboard sections take the same `{fiscalYear, country}`
+// filter pair (INTEGRATION.md §3).
 
 type DashboardFilterInput = { fiscalYear: string; country: string };
 
@@ -45,33 +32,6 @@ export function useDashboardSummary(filters: DashboardFilterInput) {
   return useQuery({
     queryKey: dashboardQueryKeys.summary(apiParams),
     queryFn: () => fetchSummary(apiParams),
-  });
-}
-
-/**
- * One `summary` per destination country, fanned out with `useQueries`.
- *
- * There is NO per-country aggregation endpoint — `country` is a filter, not a
- * group-by (INTEGRATION.md §3; the id is an `institutions.Country` resolved
- * through `applicant_journeys`). A per-country comparison therefore has to be
- * built by asking the same question once per country, which is honest but costs
- * one request each: the caller decides how many countries to pass, and must NOT
- * pass the whole catalogue unbounded.
- *
- * The key shape is identical to `useDashboardSummary`, so when the header's
- * country filter is set to one of these, both share a single cached request.
- * Each entry keeps its own loading/error state — one country failing must not
- * blank the strip.
- */
-export function useCountrySummaries(countryIds: string[], fiscalYear: string) {
-  return useQueries({
-    queries: countryIds.map((countryId) => {
-      const apiParams = toApiParams({ fiscalYear, country: countryId });
-      return {
-        queryKey: dashboardQueryKeys.summary(apiParams),
-        queryFn: () => fetchSummary(apiParams),
-      };
-    }),
   });
 }
 
@@ -256,7 +216,7 @@ function toReminderQueryParams(filters: Record<string, string>): QueryParams {
 }
 
 /** Rows previewed per bucket. The count beside each view is the real total. */
-export const REMINDER_PREVIEW_ROWS = 10;
+export const REMINDER_PREVIEW_ROWS = 6;
 
 /**
  * `YYYY-MM-DD` shifted by whole days.
@@ -271,14 +231,6 @@ function shiftDate(date: string, days: number): string {
     .slice(0, 10);
 }
 
-export function useDashboardToday(filters: DashboardFilterInput) {
-  const apiParams = toApiParams(filters);
-  return useQuery({
-    queryKey: dashboardQueryKeys.today(apiParams),
-    queryFn: () => fetchToday(apiParams),
-  });
-}
-
 export function useDashboardPipeline(filters: DashboardFilterInput) {
   const apiParams = toApiParams(filters);
   return useQuery({
@@ -287,80 +239,10 @@ export function useDashboardPipeline(filters: DashboardFilterInput) {
   });
 }
 
-export function useDashboardBlockers(
-  filters: DashboardFilterInput,
-  enabled = true,
-) {
-  const apiParams = toApiParams(filters);
-  return useQuery({
-    queryKey: dashboardQueryKeys.blockers(apiParams),
-    queryFn: () => fetchBlockers(apiParams),
-    enabled,
-  });
-}
-
-// `enabled` exists because a multi-view card must not pay for the views nobody
-// is looking at: the panel gates its sections on the open view, and React Query
-// keeps whatever has already landed, so switching back is instant rather than a
-// second request.
-
-export function useDashboardWorkload(
-  filters: DashboardFilterInput,
-  enabled = true,
-) {
-  const apiParams = toApiParams(filters);
-  return useQuery({
-    queryKey: dashboardQueryKeys.workload(apiParams),
-    queryFn: () => fetchWorkload(apiParams),
-    enabled,
-  });
-}
-
-export function useDashboardConversion(
-  filters: DashboardFilterInput,
-  enabled = true,
-) {
-  const apiParams = toApiParams(filters);
-  return useQuery({
-    queryKey: dashboardQueryKeys.conversion(apiParams),
-    queryFn: () => fetchConversion(apiParams),
-    enabled,
-  });
-}
-
-export function useDashboardOutcomes(
-  filters: DashboardFilterInput,
-  enabled = true,
-) {
-  const apiParams = toApiParams(filters);
-  return useQuery({
-    queryKey: dashboardQueryKeys.outcomes(apiParams),
-    queryFn: () => fetchOutcomes(apiParams),
-    enabled,
-  });
-}
-
-export function useDashboardActivity(params: {
-  fiscalYear: string;
-  page: number;
-  pageSize: number;
-}) {
-  const apiParams = {
-    fiscal_year: params.fiscalYear || undefined,
-    page: params.page,
-    page_size: params.pageSize,
-  };
-  return useQuery({
-    queryKey: dashboardQueryKeys.activity(apiParams),
-    queryFn: () => fetchActivity(apiParams),
-  });
-}
-
 /**
- * One writer for every URL-held dashboard control (`fiscal_year`, `country`,
- * `tab`) — a single `router.replace` that patches one key and preserves the
- * rest, so switching tabs never drops the filters and vice versa. `replace`
- * (not `push`) keeps a keystroke or a tab click out of the history stack.
+ * One writer for the URL-held filters — a single `router.replace` that patches
+ * one key and preserves the rest. `replace` (not `push`) keeps a keystroke out
+ * of the history stack.
  */
 function useSearchParamPatch() {
   const router = useRouter();
@@ -395,37 +277,5 @@ export function useDashboardFilters(): DashboardFilters & {
     country: searchParams.get("country") ?? "",
     setFiscalYear: (value: string) => patch("fiscal_year", value),
     setCountry: (value: string) => patch("country", value),
-  };
-}
-
-/**
- * Which band is open, held in the URL beside the filters.
- *
- * In the URL so a dashboard view is shareable and survives a refresh — "look at
- * the Operations tab for 2082/83" is one link, not an instruction. `replace`
- * (not `push`) keeps a tab click out of the history stack, so Back still leaves
- * the dashboard rather than walking the tabs the operator just clicked through.
- *
- * **`tab` is resolved against what this caller may actually open**, not against
- * the full tab list: an `?tab=operations` link forwarded to a `lead_manager`
- * falls back to the first tab they have instead of rendering an empty page, and
- * so does any stale or hand-edited value. The fallback is silent on purpose —
- * a permissions explanation on a dashboard nobody asked to see is noise.
- */
-export function useDashboardTab(
-  allowed: readonly { value: DashboardTabValue }[],
-): {
-  tab: DashboardTabValue;
-  setTab: (value: string | null) => void;
-} {
-  const searchParams = useSearchParams();
-  const patch = useSearchParamPatch();
-  const requested = searchParams.get("tab");
-  const isAllowed = allowed.some((entry) => entry.value === requested);
-
-  return {
-    // `allowed` is never empty — the first two tabs carry no capability at all.
-    tab: isAllowed ? (requested as DashboardTabValue) : allowed[0].value,
-    setTab: (value: string | null) => patch("tab", value ?? ""),
   };
 }

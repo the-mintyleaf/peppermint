@@ -1,0 +1,9 @@
+/* A tinted page so the white cards read as cards. */
+.page {
+  overflow-y: auto;
+  background-color: var(--mantine-color-gray-0);
+}
+
+:global([data-mantine-color-scheme="dark"]) .page {
+  background-color: var(--mantine-color-dark-8);
+}

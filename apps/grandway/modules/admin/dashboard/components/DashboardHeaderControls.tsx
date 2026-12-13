@@ -1,25 +1,34 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Group, Select, Text, TextInput } from "@peppermint/ui";
+import Link from "next/link";
+import {
+  ActionIcon,
+  Button,
+  Group,
+  Select,
+  TextInput,
+  Tooltip,
+} from "@peppermint/ui";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
+import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
+import { useCapabilities } from "@/config/access";
 import { useCountries } from "@/modules/admin/institutions/institutions.hooks";
-import { formatFetchedAt } from "../dashboard.utils";
+import { DASHBOARD_LINKS } from "../dashboard.links";
 import type { DashboardHeaderControlsProps } from "./DashboardHeaderControls.types";
 
 const FISCAL_YEAR_PATTERN = /^\d{4}\/\d{2}$/;
 
 /**
- * The dashboard's two live filters — `fiscal_year` + destination `country` — plus
- * "Refresh all", rendered compactly in the module header's right slot rather than a
- * body filter bar (they scope every section, so they belong with the page chrome).
- * The other shared-filter fields (`journey_stage`/`offer_status`/…) are validated then
- * silently ignored by every section (INTEGRATION.md §3/§9), so no control is shown.
+ * The header's controls: the two live filters (`fiscal_year` + destination
+ * `country`), Refresh, and the page's one primary action.
  *
- * `fiscal_year` is validated client-side (`YYYY/YY`) before it is committed: both filters
- * fan out to all eight sections, so committing every keystroke would fire 8 requests per
- * key and 400 on each malformed intermediate value. The local input tracks what is on
- * screen; only a complete, valid label (or an empty string, to clear) reaches the parent.
+ * `fiscal_year` is validated (`YYYY/YY`) before it is committed — the filters
+ * feed every request on the page, so committing each keystroke would fire them
+ * all per key and 400 on every half-typed value. Only a complete label, or an
+ * empty string to clear, reaches the parent.
+ *
+ * "New applicant" is drawn only for accounts that may create one.
  */
 export function DashboardHeaderControls({
   fiscalYear,
@@ -27,8 +36,8 @@ export function DashboardHeaderControls({
   onFiscalYearChange,
   onCountryChange,
   onRefresh,
-  fetchedAt,
 }: DashboardHeaderControlsProps) {
+  const { applicantCreate: canCreateApplicant } = useCapabilities();
   const { data: countries, isLoading: isLoadingCountries } = useCountries();
 
   // "Adjust state when a prop changes" via a render-time comparison (React's documented
@@ -57,26 +66,19 @@ export function DashboardHeaderControls({
   }));
 
   return (
-    <Group gap="xs" wrap="nowrap" align="center">
-      {/* Freshness sits beside Refresh because that is the control it explains:
-          nothing polls, so this is when the figures on screen were fetched. */}
-      <Text size="xs" c="dimmed" ff="monospace" visibleFrom="md">
-        Fetched {formatFetchedAt(fetchedAt)}
-      </Text>
+    <Group gap="xs" align="center">
       <TextInput
-        size="xs"
-        w={116}
+        w={120}
         aria-label="Fiscal year (format YYYY/YY)"
         placeholder="FY 2082/83"
-        // Boolean error keeps the red affordance without expanding the 55px header
+        // A boolean error keeps the red outline without pushing the row down
         // with a message; the placeholder documents the format.
         error={isFiscalYearValid ? undefined : true}
         value={localFiscalYear}
         onChange={(event) => handleFiscalYearChange(event.currentTarget.value)}
       />
       <Select
-        size="xs"
-        w={172}
+        w={180}
         aria-label="Destination country"
         placeholder="All countries"
         data={countryOptions}
@@ -86,14 +88,25 @@ export function DashboardHeaderControls({
         clearable
         searchable
       />
-      <Button
-        size="xs"
-        variant="default"
-        leftSection={<ArrowClockwiseIcon size={14} aria-hidden />}
-        onClick={onRefresh}
-      >
-        Refresh
-      </Button>
+      <Tooltip label="Refresh" withArrow>
+        <ActionIcon
+          variant="default"
+          size={36}
+          aria-label="Refresh the dashboard"
+          onClick={onRefresh}
+        >
+          <ArrowClockwiseIcon size={16} aria-hidden />
+        </ActionIcon>
+      </Tooltip>
+      {canCreateApplicant ? (
+        <Button
+          component={Link}
+          href={DASHBOARD_LINKS.newApplicant}
+          rightSection={<PlusIcon size={14} aria-hidden />}
+        >
+          New applicant
+        </Button>
+      ) : null}
     </Group>
   );
 }

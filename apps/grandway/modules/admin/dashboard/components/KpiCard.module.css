@@ -1,0 +1,34 @@
+.card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+}
+
+.card:hover {
+  box-shadow: var(--mantine-shadow-sm);
+  border-color: var(--mantine-color-gray-5);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.arrow {
+  color: var(--mantine-color-dimmed);
+  transition: transform 150ms ease;
+}
+
+.card:hover .arrow {
+  color: var(--mantine-color-text);
+  transform: translate(2px, -2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover .arrow {
+    transform: none;
+  }
+}
