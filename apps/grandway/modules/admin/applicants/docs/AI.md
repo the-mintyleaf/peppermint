@@ -47,26 +47,27 @@ MultiPageModule — `pages/{list,new,detail,edit}`.
 
 ## Common edit targets
 
-| Task                              | File                                                                                           |
-| --------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Form steps / field order          | `form/ApplicantForm.schemas.ts` (`STEPS`, `STEP_FIELDS`, validation)                           |
-| Which steps create vs edit shows  | `form/ApplicantForm.schemas.ts` (`applicantFormStepConfig`)                                    |
-| Error → step navigation           | `form/ApplicantForm.hooks.ts`, `stepsWithErrors` in `.utils.ts`                                |
-| Payload / prefill / server errors | `form/ApplicantForm.utils.ts`                                                                  |
-| Education editor                  | `form/components/EducationsField/` (+ `components/EducationRow/`)                              |
-| Identity numbers inputs           | `form/components/IdentityNumbersSection.tsx`                                                   |
-| Status / Archive / Restore        | `pages/list/components/ApplicantStatusSwitch/`, `applicants.lifecycle.ts`                      |
-| Assign / Take / Release           | `pages/detail/components/ApplicantAssigneeControl/`                                            |
-| List columns / assignee filter    | `pages/list/applicants.columns.tsx`, `pages/list/ApplicantsList.tsx`                           |
-| List-row follow-ups drawer        | `pages/list/components/OpenRemindersButton/` (+ `.hooks.ts`)                                   |
-| Workspace tabs / header levers    | `pages/detail/ApplicantDetail.tsx` (`getWorkspaceTabs`), `components/WorkspaceHeader/`         |
-| URL keys (`?tab/journey/…`)       | `pages/detail/ApplicantDetail.hooks.ts` (`useWorkspaceUrlState`), `@/lib/applicantLinks`       |
-| Next-action rules / order         | `pages/detail/ApplicantDetail.nextActions.ts` (`deriveNextActions`)                            |
-| Needs-attention list / top button | `pages/detail/components/ApplicantAttentionList/`                                              |
-| Overview (follow-ups, photo)      | `pages/detail/components/OverviewTab/`                                                         |
-| Journey rail / pane / modals      | `pages/detail/components/JourneysTab/` (`components/{JourneyRail,JourneyPane,JourneyModals}/`) |
-| Files tab (owner switch, review)  | `pages/detail/components/FilesTab/`, owners in `ApplicantDetail.hooks.ts`                      |
-| Notes / Alerts / History views    | `pages/detail/components/ActivityTab/`                                                         |
+| Task                              | File                                                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Form steps / field order          | `form/ApplicantForm.schemas.ts` (`STEPS`, `STEP_FIELDS`, validation)                              |
+| Which steps create vs edit shows  | `form/ApplicantForm.schemas.ts` (`applicantFormStepConfig`)                                       |
+| Error → step navigation           | `form/ApplicantForm.hooks.ts`, `stepsWithErrors` in `.utils.ts`                                   |
+| Payload / prefill / server errors | `form/ApplicantForm.utils.ts`                                                                     |
+| Education editor                  | `form/components/EducationsField/` (+ `components/EducationRow/`)                                 |
+| Identity numbers inputs           | `form/components/IdentityNumbersSection.tsx`                                                      |
+| Status / Archive / Restore        | `pages/list/components/ApplicantStatusSwitch/`, `applicants.lifecycle.ts`                         |
+| Assign / Take / Release           | `pages/detail/components/ApplicantAssigneeControl/`                                               |
+| List columns / assignee filter    | `pages/list/applicants.columns.tsx`, `pages/list/ApplicantsList.tsx`                              |
+| List-row follow-ups drawer        | `pages/list/components/OpenRemindersButton/` (+ `.hooks.ts`)                                      |
+| List-row "Journey" drawer         | `pages/list/components/OpenJourneysButton/` → applicant-journeys `_shared/ApplicantJourneyDrawer` |
+| Workspace tabs / header levers    | `pages/detail/ApplicantDetail.tsx` (`getWorkspaceTabs`), `components/WorkspaceHeader/`            |
+| URL keys (`?tab/journey/…`)       | `pages/detail/ApplicantDetail.hooks.ts` (`useWorkspaceUrlState`), `@/lib/applicantLinks`          |
+| Next-action rules / order         | `pages/detail/ApplicantDetail.nextActions.ts` (`deriveNextActions`)                               |
+| Needs-attention list / top button | `pages/detail/components/ApplicantAttentionList/`                                                 |
+| Overview (follow-ups, photo)      | `pages/detail/components/OverviewTab/`                                                            |
+| Journey rail / pane / modals      | `pages/detail/components/JourneysTab/` (`components/{JourneyRail,JourneyPane,JourneyModals}/`)    |
+| Files tab (owner switch, review)  | `pages/detail/components/FilesTab/`, owners in `ApplicantDetail.hooks.ts`                         |
+| Notes / Alerts / History views    | `pages/detail/components/ActivityTab/`                                                            |
 
 ## Form (short create, 5-step edit)
 
@@ -126,12 +127,12 @@ journey" → files to verify (Admin `fileReview` only). Archived → none. A sou
 loading or failed (`null`) contributes nothing — failures are named
 (`failedSources`) and >50 journeys sets `partialNote`. `useApplicantNextActions` reads
 the same cache keys the tabs do. Targets: `link` (URL state) · `follow-ups` (Overview,
-scrolls to `FOLLOW_UPS_ANCHOR`) · `new-journey` (opens `NewJourneyModal`).
+scrolls to `FOLLOW_UPS_ANCHOR`) · `new-journey` (opens `NewJourneyModal` → `AddJourneyForm`).
 
 | Tab           | What it holds                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `OverviewTab` | `ProfileLayout` (cancels the tab panel padding): sidebar with `hideIdentity` (the header shows photo + name; Identity, Identity numbers, Contact, Address, Record) + photo control for Admin (`ApplicantPhotoField mode="immediate"`, not while archived). Main: `ApplicantAttentionList` → follow-ups (`RecordRemindersPanel`, `caps.reminders`) → Passport & Family → Education & Tests |
-| `JourneysTab` | `JourneyRail` (open first, ended below a divider, search from 7) + `JourneyPane` (stage switch, Record offer, Edit journey, collapsible details, section switch Worklist/Offers/Files/History) + `JourneyModals` (`NewJourneyModal`, `EditJourneyModal`) + offers' `RecordOfferDrawer` / `JourneyOffersPanel`                                                                             |
+| `JourneysTab` | `JourneyRail` (open first, ended below a divider, search from 7) + `JourneyPane` (stage switch, Record offer, always-visible `JourneySummary` with Edit, lifecycle note, section switch Checklist/Offers/Files/History) + `JourneyModals` (`NewJourneyModal` = guided `AddJourneyForm`, `EditJourneyModal`) + offers' `RecordOfferDrawer` / `JourneyOffersPanel`                          |
 | `FilesTab`    | Admin review strip (pending files across owners, Verify) · owner switch (segmented for ≤3 owners and no offers, else select; labels carry institution/intake or program) → one `FilesPanel` · `ApplicantDocumentsPanel` (`caps.documents`)                                                                                                                                                |
 | `ActivityTab` | Segmented `view`: Notes (`ApplicantNotesPanel`) / Alerts (`ApplicantAlertsPanel`) / History (`ApplicantHistoryPanel`)                                                                                                                                                                                                                                                                     |
 

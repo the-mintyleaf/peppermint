@@ -7,7 +7,7 @@ import {
   useFormControls,
   useFormInstance,
 } from "@peppermint/admin";
-import { Button, Group, Stack, Text } from "@peppermint/ui";
+import { Box, Button, Group, Stack, Text } from "@peppermint/ui";
 
 import { QueryErrorState } from "@/components/QueryErrorState";
 import { useTemplatesList } from "@/modules/admin/checklists/checklists.hooks";
@@ -43,11 +43,13 @@ export function SetUpChecklistForm(props: SetUpChecklistFormProps) {
 
   if (templates.isError) {
     return (
-      <QueryErrorState
-        message="Couldn't load the saved checklists."
-        onRetry={() => templates.refetch()}
-        isRetrying={templates.isRefetching}
-      />
+      <Box p={props.padded ? "md" : 0}>
+        <QueryErrorState
+          message="Couldn't load the saved checklists."
+          onRetry={() => templates.refetch()}
+          isRetrying={templates.isRefetching}
+        />
+      </Box>
     );
   }
   if (!templates.data) {

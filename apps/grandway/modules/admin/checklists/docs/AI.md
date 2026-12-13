@@ -14,7 +14,9 @@ MultiPageModule with TWO distinct route trees under one module: Templates
 (Admin-only authoring) and Instances (Admin + Lead Manager tracking).
 
 A template has **no detail route** — it opens in `TemplateDrawer` over the
-templates list (`_shared/TemplateDrawer`, the same move `WorklistDrawer` made).
+templates list (`_shared/TemplateDrawer`). `_shared/NewTemplateFlow` (create modal with
+`TemplateForm`'s `createDefaults`, then that drawer) lets an Admin author one from the
+journey checklist chooser in `applicant-journeys`.
 `/admin/checklists/templates?template=<id>` opens the drawer on that template
 — that param IS the drawer's state (read every render, rewritten by `replace`
 on open/close), not a one-shot seed, because global search can deep-link here
@@ -41,7 +43,7 @@ label language.
   cross-applicant triage are not staff work here.
 - **`/admin/checklists/[id]` is the deliberate exception** — still
   `RequireLeadAccess`, so a Lead Manager reaches a single checklist. The journey
-  Worklist tab and the notification drawer both deep-link to it, and it is the only
+  Checklist panel and the notification drawer both deep-link to it, and it is the only
   place item-level history lives. Its breadcrumb and not-found button therefore
   follow the reader (back to the **journey**, not to the Admin-only list) — if you
   add another way out of that page, do the same.
@@ -114,10 +116,11 @@ label language.
 
 - **Automatic inheritance has no endpoint.** Setting a journey's
   `target_country_ref` (in `applicant-journeys`, not here) creates the
-  checklist as a side effect, asynchronously. When none arrived (no template for
-  the country), `ChecklistCreateForm` is the manual override: from the
-  Checklists worklist, the journey's Worklist tab ("Create worklist"), the
-  worklist drawer's New, and the stage-switch prompt.
+  checklist as a side effect, asynchronously — but this app sends only the
+  free-text `target_country`, so it never fires from here. Journeys get their
+  checklist explicitly from `applicant-journeys`' `startJourneyChecklist`
+  (add-journey, set-up form, Profile Building prompt). `ChecklistCreateForm`
+  remains the Admin checklist list's create form.
 - **Completion is disabled proactively, never allowed to fail.** The Complete
   button on `ChecklistDetail` is disabled until
   `progress.required_resolved === progress.required_total`. If a

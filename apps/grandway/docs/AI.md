@@ -121,17 +121,23 @@ apps/grandway/
         │   ├── photograph/               # the applicant's portrait — an `uploaded_files` row (`category=photograph`), NOT a field on the applicant. `applicantPhotograph.{hooks,utils}.ts` resolve "the photo" (newest current non-archived) and save it (replace when one exists, upload when not — decided inside the mutation, never from a render-time read); `ApplicantPhoto/` is the read-only avatar (initials fallback), `ApplicantPhotoField/` the picker (`deferred` = staged for a form's submit, `immediate` = uploads on pick). **Cross-module consumers import this sub-barrel directly, never the applicants `index.ts`** — see the cycle rule below
         │   ├── form/                     # shared create+edit multi-step form (ApplicantForm + 5 field components); step 1 carries the photo picker in EDIT mode only (a file's owner must exist before `POST /files/` accepts it, so create can't attach one) — `photograph` is a `File | null` in form values, never part of the applicant payload, uploaded by the edit page after the PATCH lands. `applicantFormStepConfig(mode)`: **create = step 1 only** (no stepper), **edit = 5 steps with `allowStepJump="always"`**: Identity & Contact → Addresses → Documents (citizenship, national ID, passport) → Education & Tests (EducationsField, LanguageTestsField; a list is sent only when it changed, so lead-carried records keep `source_lead_id`) → Family & Emergency (grandparents, citizenship no.). Server field errors land on the fields and jump to their step (`ApplicantForm.hooks.ts`); `submitLabel` names the save.
         │   └── pages/
-        │       ├── list/                 # DataTableShell; tabs = "All applicants" + one per usable country (server `?country=<uuid>`, capped at 8, sourced from institutions' useCountries); Destinations column reads the list shape's `destinations` projection; inline ApplicantStatusSwitch in Status column; row actions: OpenJourneysButton + OpenDocumentButton (admin-only, open/create doc workspace) + OpenRemindersButton (gated on `caps.reminders`; opens `RecordRemindersPanel` in a right-hand drawer so a follow-up can be set without leaving the list; `useEscapeUnlessNested` closes it on Escape only when no nested dialog has focus) + menu (View/Edit). The same ApplicantStatusSwitch is the detail header's status control
+        │       ├── list/                 # DataTableShell; tabs = "All applicants" + one per usable country (server `?country=<uuid>`, capped at 8, sourced from institutions' useCountries); Destinations column reads the list shape's `destinations` projection; inline ApplicantStatusSwitch in Status column; row actions: OpenJourneysButton (labelled "Journey" → applicant-journeys' `ApplicantJourneyDrawer`) + OpenDocumentButton (admin-only, open/create doc workspace) + OpenRemindersButton (gated on `caps.reminders`; opens `RecordRemindersPanel` in a right-hand drawer so a follow-up can be set without leaving the list; `useEscapeUnlessNested` closes it on Escape only when no nested dialog has focus) + menu (View/Edit). The same ApplicantStatusSwitch is the detail header's status control
         │       ├── new/, edit/           # FormShell-wrapped ApplicantForm
         │       └── detail/               # the APPLICANT WORKSPACE: ModuleHeader right = ApplicantAssigneeControl + ApplicantStatusSwitch; archived banner (Restore for Admin); `WorkspaceHeader` (photo, name, contact, next-action button, Open documents, Edit applicant); then 4 text-only `ProfileTabs` (controlled — open tab in the URL): Overview / Journeys / Files & documents ("Files" without `caps.documents`) / Notes & activity. URL keys `?tab/journey/section/offer/view` via `ApplicantDetail.hooks.ts` `useWorkspaceUrlState`; next actions from the pure `deriveNextActions` (`ApplicantDetail.nextActions.ts`)
-        │           └── components/{WorkspaceHeader,ApplicantAttentionList,OverviewTab,JourneysTab,FilesTab,ActivityTab}/  # OverviewTab = sidebar (+ Admin photo control) + needs-attention + follow-ups (`RecordRemindersPanel`) + passport/family + education. JourneysTab = JourneyRail + JourneyPane (stage switch, Worklist/Offers/Files/History sections reusing applicant-journeys' panels, offers' `JourneyOffersPanel`/`RecordOfferDrawer`) + JourneyModals (New/Edit via `JourneyForm`); a `?journey=` of another applicant redirects to that applicant's workspace. FilesTab = Admin review strip + owner switch (applicant / each journey / each offer) over one `FilesPanel` + `ApplicantDocumentsPanel`. ActivityTab = Notes / Alerts / History views (`?view=`)
+        │           └── components/{WorkspaceHeader,ApplicantAttentionList,OverviewTab,JourneysTab,FilesTab,ActivityTab}/  # OverviewTab = sidebar (+ Admin photo control) + needs-attention + follow-ups (`RecordRemindersPanel`) + passport/family + education. JourneysTab = JourneyRail + JourneyPane (stage switch + Record offer, always-visible `JourneySummary` card, lifecycle note, Checklist/Offers/Files/History sections reusing applicant-journeys' panels, offers' `JourneyOffersPanel`/`RecordOfferDrawer`) + JourneyModals (Add via the guided `AddJourneyForm`, Edit via `JourneyForm`); a `?journey=` of another applicant redirects to that applicant's workspace. FilesTab = Admin review strip + owner switch (applicant / each journey / each offer) over one `FilesPanel` + `ApplicantDocumentsPanel`. ActivityTab = Notes / Alerts / History views (`?view=`)
         ├── applicant-journeys/  # MultiPageModule — study-objective lifecycle
         │   ├── applicantJourneys.{types,api,queryKeys,hooks,labels}.ts
         │   ├── applicantJourneys.params.ts   # `applicantJourneysListParams(applicantId)` (one shared cache entry for the workspace's rail, next actions and files tab) + `TERMINAL_JOURNEY_STAGES` / `ENDED_JOURNEY_STAGES`
-        │   ├── form/JourneyForm.tsx      # shared create+edit modal form (applicantId prop for embedded use); exports toJourneyPayload (create) and toJourneyUpdatePayload (edit — drops the immutable `applicant`)
+        │   ├── applicantJourneys.checklist.ts   # `journeyChecklistListParams` + `startJourneyChecklist` (template / blank+activate / later; ALREADY_APPLIED = success) — the only way a journey gets its checklist from this app
+        │   ├── _shared/ApplicantJourneyDrawer/   # "Applicant journey" side surface: list (cards with checklist progress, open first, ended below) / add (`AddJourneyForm` inline) / journey (`JourneyStageSwitch` + `JourneySummary` + `JourneyChecklistPanel`, Edit in a modal). Lands on `journeyId` if given, else the only journey, else the list (empty state = "Start a journey"). Opened by applicants' `OpenJourneysButton` and the journeys list's `OpenChecklistButton`
+        │   ├── _shared/JourneySummary/   # the journey's plan in one card (institution, program, level, field, intake, budget/scholarship, notes when on the detail) + optional Edit
+        │   ├── form/JourneyForm.tsx      # shared create+edit modal form (applicantId prop for embedded use); exports journeySchema, toJourneyPayload (create) and toJourneyUpdatePayload (edit — drops the immutable `applicant`). Field groups live in `JourneyFormFields.tsx` (TargetCountryField / StudyFields / TimingBudgetFields / NotesField)
+        │   ├── form/AddJourneyForm/      # guided add: destination → "Which checklist?" (`components/ChecklistChoiceField`) → collapsed optional details; `useAddJourney` creates the journey then the checklist (a failed checklist step is a yellow warning, not an error — the journey exists)
+        │   ├── form/SetUpChecklistForm/  # checklist for an existing journey (asks the destination first when missing); `useSetUpJourneyChecklist`. Inline in `JourneyChecklistPanel` and in the stage switch's Profile Building prompt
+        │   ├── form/components/ChecklistChoiceField/   # radio cards: the country's saved checklists (standard one badged + preselected by the host), general ones, Start blank (+ optional name), Decide later (add only); Admin: "New workflow template" → checklists' `NewTemplateFlow`. Templates with no live steps are hidden (can't be applied)
         │   └── pages/
         │       ├── list/                 # ModalTableShell worklist; inline JourneyStageSwitch in Stage column (plain moves inline; Defer/Close/Reopen open their modals) — the SAME switch heads the workspace's `JourneyPane`; row menu View (→ `journeyWorkspaceHref`)/Edit
-        │       └── detail/               # `JourneyDetail` only REDIRECTS (`router.replace`) into the applicant's workspace (`journeyWorkspaceHref`) — kept as a route so old links/bookmarks/alerts land; not-found / error states only. Its `components/` (JourneyChecklistPanel, JourneyHistoryPanel, JourneyOverviewPanel) are rendered by the workspace's `JourneyPane`. Worklist section creates via ChecklistCreateForm (pick a template or start blank) — a blank one is created `draft` and then activated, since every per-journey read filters `status=active`
+        │       └── detail/               # `JourneyDetail` only REDIRECTS (`router.replace`) into the applicant's workspace (`journeyWorkspaceHref`) — kept as a route so old links/bookmarks/alerts land; not-found / error states only. Its `components/` (JourneyChecklistPanel, JourneyHistoryPanel) are rendered by the workspace's `JourneyPane` and the drawer. `JourneyChecklistPanel` = header (title, "x of y steps done", Full page, Add item) + progress card + `ChecklistItemsList`; with no checklist it renders `SetUpChecklistForm` inline
         ├── institutions/     # study-opportunity catalogue — 5 resources (fields/countries/institutions/campuses/programs)
         │   ├── institutions.{types,constants,api,queryKeys,hooks}.ts   # one createResourceApi/createQueryKeys per resource
         │   ├── programs/     # ModuleInstitutionPrograms — /admin/institutions (search + rich form + detail drawer)
@@ -158,9 +164,10 @@ apps/grandway/
         │   └── pages/{detail,review}/     # FileDetail ([id]), FileReviewQueue (Admin-only)
         ├── checklists/       # MultiPageModule — country requirement templates + per-applicant instances
         │   ├── checklists.{types,api,queryKeys,hooks,labels}.ts   # 2 createResourceApi (templates + checklists) + dual-response awaiting-setup
-        │   ├── _shared/WorklistProgressCard/   # the two numbers as one card ("Journey progress overview") — used by ChecklistDetail and the drawer profile, so the figure reads the same on both
-        │   ├── _shared/WorklistDrawer/   # worklists as a side surface, not a route — every row icon that used to push a page opens this. Two modes: `applicantId` (picker → profile, with a back button) or `worklistId` (straight to the profile). Picker = heading with the applicant's name (read off the rows' `applicant` brief), "showing x of y" incl. archived-hidden count, client-side search (title/country) + sort (active first / newest / least done / A–Z, shown only when there is more than one), and **New** → `ChecklistCreateForm` with the new `applicantId` prop (journey picker scoped to that person) via `useCreateJourneyWorklist` (create+activate), landing straight in the new worklist. Profile = WorklistProgressCard + this module's own ChecklistItemsList / AddChecklistItemModal, so ticking is one flow. Mounted but inert: a closed Mantine drawer renders no children, so no query runs until it opens
-        │   ├── form/         # TemplateForm, ChecklistCreateForm (template-or-blank; `journeyId` prop presets+hides the journey picker for the Journey profile's Worklist tab), ChecklistEditForm
+        │   ├── checklists.params.ts   # `applicantWorklistListParams(applicantId)` (one cache entry: workspace rail, next actions, journey drawer) + `ACTIVE_TEMPLATES_PARAMS` (every template picker)
+        │   ├── _shared/WorklistProgressCard/   # the two numbers as one card — used by ChecklistDetail and the journey's `JourneyChecklistPanel`, so the figure reads the same on both
+        │   ├── _shared/NewTemplateFlow/   # Admin: TemplateForm in a modal (`createDefaults` presets country / standard) → TemplateDrawer to add steps and publish. Started from the journey checklist chooser
+        │   ├── form/         # TemplateForm, ChecklistCreateForm (template-or-blank; used by the Admin checklist list — the journey UI uses applicant-journeys' `SetUpChecklistForm`), ChecklistEditForm
         │   └── pages/
         │       ├── templates/list/         # Admin-authored (reads shared with lead_manager; writes admin-gated inline); detail is _shared/TemplateDrawer, not a route
         │       ├── list/      # ChecklistWorklist + AwaitingSetupList (separate — different resource, journeys not checklists)
@@ -315,8 +322,8 @@ cards. Never gate those hooks on `caps.catalogue`.
   (`applicants/pages/detail/components/JourneysTab/`) is where a journey is worked: a
   rail of the applicant's journeys (`applicantJourneysListParams`, one cache entry shared
   with next actions and the Files tab), a `JourneyPane` reusing applicant-journeys'
-  `JourneyStageSwitch` + `JourneyChecklistPanel`/`JourneyHistoryPanel`/`JourneyOverviewPanel`,
-  New/Edit journey modals (`JourneyForm` with `applicantId` preset, hiding the picker),
+  `JourneyStageSwitch` + `JourneySummary` + `JourneyChecklistPanel`/`JourneyHistoryPanel`,
+  Add journey (`AddJourneyForm`) / Edit journey (`JourneyForm`) modals,
   and, when the list is truncated, a link to `/admin/applicant-journeys?applicant=<id>`
   (read via `useSearchParams`/`forceFilters`, same convention as Audit's `actor_id`). That
   param does double duty in `JourneyWorklist.useDeepLinkApplicant`: it filters the table
@@ -325,14 +332,10 @@ cards. Never gate those hooks on `caps.catalogue`.
   rather than an empty search (memoized on the id — a fresh component type each render
   would remount the open modal). The
   **Applicants list** embeds the same module a second way: a row-action
-  `OpenJourneysButton` (`pages/list/components/`, the journeys analog of
-  `OpenDocumentButton`) that fetch-checks the applicant's journeys via
-  `queryClient.fetchQuery(journeyQueryKeys.list({ filters: { applicant } }))` and either
-  opens the `WorklistDrawer` over the table or, when they have none, opens the
-  `JourneyForm` create modal with the applicant preset (whose success then opens the
-  drawer). The journeys **worklist row**'s `OpenWorklistButton` behaves the same way:
-  it resolves the journey's checklist id and opens the drawer on it, and only the
-  no-worklist-yet case still routes (to the journey page, where one is created).
+  `OpenJourneysButton` (`pages/list/components/`, a labelled "Journey" button) that opens
+  applicant-journeys' `ApplicantJourneyDrawer` over the table — no pre-fetch, no branch:
+  the drawer itself shows the empty state and starts a journey in place. The journeys
+  list row's `OpenChecklistButton` opens the same drawer landed on that journey.
   `JourneyForm`'s standalone-create applicant picker uses `applicants`' own
   `useApplicantList`/`useApplicantDetail` hooks. **Both cross-imports go through the other
   module's concrete files (`applicants.hooks.ts` / `applicantJourneys.hooks.ts`,
@@ -341,7 +344,7 @@ cards. Never gate those hooks on `caps.catalogue`.
   `ApplicantDetail` → `JourneysTab` → applicant-journeys barrel → `JourneyForm`
   → applicants barrel). `/admin/applicant-journeys/[id]` only redirects into the
   workspace; every link to a journey uses `journeyWorkspaceHref` (`lib/applicantLinks.ts`):
-  the journeys worklist row, `OpenWorklistButton`'s no-worklist branch, checklists'
+  the journeys list row, the drawer's profile link, checklists'
   breadcrumb + awaiting-setup rows, and journey alerts that
   name their applicant.
 - **Everything → the applicant photograph.** The photo is not on the applicant record —
@@ -411,29 +414,22 @@ cards. Never gate those hooks on `caps.catalogue`.
   screen has no tab strip). It shows only alerts addressed to the calling user ("Your
   alerts for this record"), never a full cross-user history. The applicant workspace
   instead shows `ApplicantAlertsPanel` (Notes & activity → Alerts).
-- **Applicant Journeys → Checklists (per-journey "worklist").** In the journey UI the backend
-  `checklist` is surfaced as the journey's **worklist** (journey-facing copy — its items are
-  the checklist that comes from it; the underlying entity/endpoints are unchanged). The
-  workspace `JourneyPane`'s default section is **"Worklist"** → `JourneyChecklistPanel`
-  (`applicant-journeys/pages/detail/components/`), which reads the journey's checklist via
-  checklists' `useChecklistsList({ journey })` → `useChecklistDetail(row.id)` and **reuses**
-  `ChecklistItemsList` + `AddChecklistItemModal` (deep imports of
-  `checklists/pages/detail/components/…`) so ticking flows through the same `ItemStatusModal`
-  — never a second implementation. Shared list params live in `applicantJourneys.checklist.ts`
-  so the panel and the stage side effect share a cache key. Creation goes through
-  `useCreateJourneyWorklist` (`applicantJourneys.hooks.ts`) — a thin `useAppMutation` wrapper
-  over checklists' raw `createChecklist` that swaps in journey copy ("Worklist created for
-  this journey.") instead of checklists' own "Checklist created." Stage follow-up:
-  `JourneyStageSwitch`, after a committed move to `profile_building`, _asks_ rather than
-  auto-builds — `useWorklistPrompt` (`JourneyStageSwitch.hooks.ts`) fetches by journey with
-  `status: "active"` (archived rows count as none) and, only when there are none, opens
-  checklists' `ChecklistCreateForm` in a modal with the journey locked, so staff choose the
-  country template or a blank list. It used to silently create `{ journey, title: "Profile
-Building" }`, which took that choice away. The move itself is never gated on the prompt; a
-  failed lookup prompts nothing (the Worklist section still creates explicitly). In practice this
-  only fires for journeys with no country (a country already auto-creates the worklist
-  server-side, so no duplicate). All cross-imports use checklists' concrete files,
-  never its barrel (no cycle: those files don't import journeys).
+- **Applicant Journeys → Checklists (per-journey "checklist").** The journey UI calls the
+  backend `checklist` a **checklist** and its templates **saved checklists / workflow
+  templates** — "worklist" is gone from journey copy (the `?section=worklist` URL value is
+  kept so old links land). `JourneyChecklistPanel` (`applicant-journeys/pages/detail/components/`)
+  reads the journey's checklist via checklists' `useChecklistsList({ journey, status: active })`
+  → `useChecklistDetail(row.id)` and **reuses** `ChecklistItemsList` + `AddChecklistItemModal`
+  - `WorklistProgressCard` (deep imports) so ticking flows through the same `ItemStatusModal`.
+    **A journey's checklist is always created explicitly** (`startJourneyChecklist`): this app
+    writes the free-text `target_country`, not `target_country_ref`, so backend inheritance
+    never fires and the operator's pick is the only copy (no async gap, no duplicate default).
+    Blank lists are created `draft` then activated (per-journey reads filter `active`);
+    `CHECKLISTS_TEMPLATE_ALREADY_APPLIED` counts as success. Choosing happens in
+    `ChecklistChoiceField` (add-journey, set-up, Profile Building prompt). Stage follow-up:
+    `JourneyStageSwitch`, after a committed move to `profile_building`, asks rather than
+    auto-builds — `useChecklistPrompt` fetches by journey (archived = none) and only then opens
+    `SetUpChecklistForm`. All cross-imports use checklists' concrete files, never its barrel.
 - **Checklists → Uploaded Files (evidence).** Evidence is picked inline in
   `ItemStatusModal` by `EvidencePickerField`, which lists the checklist's applicant's
   **and** its journey's files (uploaded-files' `useApplicantFiles`, concrete import) —
