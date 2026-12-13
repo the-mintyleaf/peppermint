@@ -342,7 +342,7 @@ cards. Never gate those hooks on `caps.catalogue`.
   → applicants barrel). `/admin/applicant-journeys/[id]` only redirects into the
   workspace; every link to a journey uses `journeyWorkspaceHref` (`lib/applicantLinks.ts`):
   the journeys worklist row, `OpenWorklistButton`'s no-worklist branch, checklists'
-  breadcrumb + awaiting-setup rows, the dashboard blockers row, and journey alerts that
+  breadcrumb + awaiting-setup rows, and journey alerts that
   name their applicant.
 - **Everything → the applicant photograph.** The photo is not on the applicant record —
   it is an `uploaded_files` row, and its bytes come only from the audited download
@@ -396,8 +396,8 @@ cards. Never gate those hooks on `caps.catalogue`.
   (`applicants.columns.tsx` / `journeys.columns.tsx`). `forceFilters` always wins over a
   column filter in `DataTableWrapper`'s merge, so a URL-seeded deep link on either would
   permanently lock that control instead of just seeding it — there is no "seed once, then
-  let the user override" mechanism in the shell. The dashboard's pipeline "view list"
-  links therefore point at the plain (unfiltered) list pages.
+  let the user override" mechanism in the shell. The dashboard's card links
+  therefore point at the plain (unfiltered) list pages.
 - **Files, embedded everywhere.** `uploaded-files` has no directory route — every files
   screen in the app is `<FilesPanel scope={{applicant|journey|offer|document: id}} />`
   from that module's barrel, embedded as a tab/panel on the owning record's own detail
@@ -449,15 +449,10 @@ Building" }`, which took that choice away. The move itself is never gated on the
   `@peppermint/admin` capability (`AdminShellMainNavAdditional.badge` →
   `MainNavIconButton`'s `Indicator`) — see `packages/admin`'s own history, not something
   grandway-specific.
-- **Dashboard drill-throughs.** Every row on the dashboard (`/admin`) links to the owning
-  module's existing route with the ids the dashboard payload already carries (no extra
-  lookup): checklist rows → `/admin/checklists/<checklist_id>`, offer rows →
-  `/admin/offers/<id>`, file rows → `/admin/files/<id>`, applicant/passport rows →
-  `/admin/applicants/<id>`, "journeys without a checklist" rows →
-  `journeyWorkspaceHref(applicant_id, id, "worklist")`. Pipeline/workload "view list"
-  links point at each target module's **plain, unfiltered** list — a URL-seeded filter would hit the same
-  `forceFilters`-always-wins problem noted above for Applicants/Journeys, and the contract
-  itself states there is no drill-down param contract to rely on.
+- **Dashboard links.** Every dashboard card (`/admin`) links to the owning module's
+  **plain, unfiltered** list, from `dashboard.links.ts`; applicant and follow-up rows
+  link to the applicant workspace via `applicantWorkspaceHref`. A URL-seeded filter would
+  hit the `forceFilters`-always-wins problem noted above for Applicants/Journeys.
 
 ## Conventions
 
