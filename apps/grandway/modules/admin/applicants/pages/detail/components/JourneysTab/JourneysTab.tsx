@@ -17,7 +17,7 @@ import {
   applicantJourneysListParams,
 } from "@/modules/admin/applicant-journeys/applicantJourneys.params";
 import type { ApplicantJourney } from "@/modules/admin/applicant-journeys/applicantJourneys.types";
-import { applicantWorklistListParams } from "@/modules/admin/checklists/_shared/WorklistDrawer/worklistDrawer.utils";
+import { applicantWorklistListParams } from "@/modules/admin/checklists/checklists.params";
 import { useChecklistsList } from "@/modules/admin/checklists/checklists.hooks";
 import { JourneyOffersPanel } from "@/modules/admin/offers/_shared/JourneyOffersPanel";
 import { RecordOfferDrawer } from "@/modules/admin/offers/_shared/RecordOfferDrawer";

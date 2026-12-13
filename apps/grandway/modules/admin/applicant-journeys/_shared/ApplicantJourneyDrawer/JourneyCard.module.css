@@ -1,0 +1,18 @@
+/* A whole card is the target, so it has to say so on hover and on keyboard focus. */
+.card {
+  transition: background-color 120ms ease;
+}
+
+.card:hover {
+  background-color: var(--mantine-color-default-hover);
+}
+
+.trigger {
+  display: block;
+  width: 100%;
+}
+
+.trigger:focus-visible .card {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}

@@ -9,7 +9,7 @@ import {
   TERMINAL_JOURNEY_STAGES,
   applicantJourneysListParams,
 } from "@/modules/admin/applicant-journeys/applicantJourneys.params";
-import { applicantWorklistListParams } from "@/modules/admin/checklists/_shared/WorklistDrawer/worklistDrawer.utils";
+import { applicantWorklistListParams } from "@/modules/admin/checklists/checklists.params";
 import { useChecklistsList } from "@/modules/admin/checklists/checklists.hooks";
 import { useApplicantOffers } from "@/modules/admin/offers/offers.hooks";
 import { useReminderList } from "@/modules/admin/reminders/reminders.hooks";

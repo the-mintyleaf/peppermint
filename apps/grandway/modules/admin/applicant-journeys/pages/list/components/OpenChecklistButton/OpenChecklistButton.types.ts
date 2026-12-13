@@ -1,5 +1,5 @@
 import type { ApplicantJourney } from "../../../../applicantJourneys.types";
 
-export interface OpenWorklistButtonProps {
+export interface OpenChecklistButtonProps {
   journey: ApplicantJourney;
 }

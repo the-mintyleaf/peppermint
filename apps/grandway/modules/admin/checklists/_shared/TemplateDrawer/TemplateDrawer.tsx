@@ -6,7 +6,7 @@ import type { TemplateDrawerProps } from "./TemplateDrawer.types";
 
 /**
  * A workflow template as a side surface rather than a route — the same move
- * `WorklistDrawer` made: the template list stays behind it, so reading one
+ * the applicant journey drawer makes: the template list stays behind it, so reading one
  * template and moving to the next costs no navigation.
  *
  * It costs the list nothing until it is used. A closed Mantine drawer renders

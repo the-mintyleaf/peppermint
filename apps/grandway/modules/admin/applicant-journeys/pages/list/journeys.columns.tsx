@@ -16,7 +16,7 @@ import {
 import type { ApplicantJourney } from "../../applicantJourneys.types";
 import { JourneyRowActionsMenu } from "./components/JourneyRowActionsMenu";
 import { JourneyStageSwitch } from "./components/JourneyStageSwitch";
-import { OpenWorklistButton } from "./components/OpenWorklistButton";
+import { OpenChecklistButton } from "./components/OpenChecklistButton";
 
 interface JourneysColumnsOptions {
   onViewDetails: (journey: ApplicantJourney) => void;
@@ -106,9 +106,9 @@ export function getJourneysColumns({
       textAlign: "right",
       render: (journey: ApplicantJourney) => (
         <Group gap={4} justify="flex-end" wrap="nowrap">
-          {/* Quick worklist access only while the journey is in Profile Building */}
+          {/* Quick checklist access only while the journey is in Profile Building */}
           {journey.stage === "profile_building" ? (
-            <OpenWorklistButton journey={journey} />
+            <OpenChecklistButton journey={journey} />
           ) : null}
           <JourneyRowActionsMenu
             journey={journey}
