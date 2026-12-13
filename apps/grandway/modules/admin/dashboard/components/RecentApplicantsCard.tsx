@@ -122,7 +122,7 @@ export function RecentApplicantsCard({ filters }: DashboardSectionProps) {
     >
       <SectionState
         isPending={isPending}
-        isError={isError}
+        isError={isError && !data}
         errorMessage="Couldn't load applicants."
         onRetry={() => refetch()}
         isRetrying={isRefetching}

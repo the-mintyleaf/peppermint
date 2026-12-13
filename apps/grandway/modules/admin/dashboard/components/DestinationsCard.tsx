@@ -46,7 +46,11 @@ export function DestinationsCard({ filters }: DashboardSectionProps) {
     .slice(0, MAX_SHOWN);
 
   const isCounting = results.some((result) => result.isPending);
-  const failedCount = results.filter((result) => result.isError).length;
+  const failed = results.filter((result) => result.isError && !result.data);
+  const failedCount = failed.length;
+  // No row to show and at least one country uncounted: that is "we could not
+  // ask", which must not read as "there are none".
+  const countsFailed = rows.length === 0 && failedCount > 0;
   const largest = rows[0]?.count ?? 0;
   const withApplicants = settled.filter((row) => row.count > 0).length;
 
@@ -59,9 +63,13 @@ export function DestinationsCard({ filters }: DashboardSectionProps) {
     >
       <SectionState
         isPending={isPending || (isCounting && rows.length === 0)}
-        isError={isError}
+        isError={(isError && !countries) || countsFailed}
         errorMessage="Couldn't load the destinations."
-        onRetry={() => refetch()}
+        onRetry={() => {
+          if (isError) void refetch();
+          failed.forEach((result) => void result.refetch());
+        }}
+        isRetrying={failed.some((result) => result.isRefetching)}
         isEmpty={rows.length === 0}
         emptyMessage="No applicant has a destination yet."
         skeletonHeight={280}

@@ -2,7 +2,7 @@
 
 import type { ComponentType } from "react";
 import Link from "next/link";
-import { Group, Stack, Text, ThemeIcon } from "@peppermint/ui";
+import { Group, Stack, Text, ThemeIcon, VisuallyHidden } from "@peppermint/ui";
 import { AddressBookIcon } from "@phosphor-icons/react/dist/csr/AddressBook";
 import { CaretRightIcon } from "@phosphor-icons/react/dist/csr/CaretRight";
 import { CompassIcon } from "@phosphor-icons/react/dist/csr/Compass";
@@ -13,7 +13,12 @@ import { useCapabilities } from "@/config/access";
 import type { CapabilityName } from "@/config/access";
 import { useDashboardSummary } from "../dashboard.hooks";
 import { DASHBOARD_LINKS } from "../dashboard.links";
-import { TONE_COLOR, toneForAlert, type AlertBand } from "../dashboard.tone";
+import {
+  TONE_COLOR,
+  TONE_WORD,
+  toneForAlert,
+  type AlertBand,
+} from "../dashboard.tone";
 import type { DashboardSummary } from "../dashboard.types";
 import { DashboardCard } from "./DashboardCard";
 import { SectionState } from "./SectionState";
@@ -110,7 +115,7 @@ const ALERTS: AlertSpec[] = [
  *
  * The icon chip takes its colour from the count — red, orange or violet by how
  * serious the alert is, teal at zero — so the colour only ever repeats what the
- * number already says.
+ * number already says, and each row also carries the tone as a hidden word.
  */
 export function AttentionCard({ filters }: DashboardSectionProps) {
   const caps = useCapabilities();
@@ -125,7 +130,7 @@ export function AttentionCard({ filters }: DashboardSectionProps) {
     >
       <SectionState
         isPending={isPending}
-        isError={isError}
+        isError={isError && !data}
         errorMessage="Couldn't load what needs attention."
         onRetry={() => refetch()}
         isRetrying={isRefetching}
@@ -134,6 +139,7 @@ export function AttentionCard({ filters }: DashboardSectionProps) {
         <Stack gap={2}>
           {alerts.map((spec) => {
             const value = data?.alerts[spec.key] ?? 0;
+            const tone = toneForAlert(value, spec.band);
             return (
               <Link key={spec.key} href={spec.href} className={classes.row}>
                 <Group justify="space-between" wrap="nowrap" gap="sm">
@@ -142,7 +148,7 @@ export function AttentionCard({ filters }: DashboardSectionProps) {
                       size={28}
                       radius="md"
                       variant="light"
-                      color={TONE_COLOR[toneForAlert(value, spec.band)]}
+                      color={TONE_COLOR[tone]}
                     >
                       <spec.icon size={15} aria-hidden />
                     </ThemeIcon>
@@ -158,6 +164,8 @@ export function AttentionCard({ filters }: DashboardSectionProps) {
                     >
                       {value.toLocaleString()}
                     </Text>
+                    {/* The chip colour, as a word, for anyone who cannot see it. */}
+                    <VisuallyHidden>{TONE_WORD[tone]}</VisuallyHidden>
                     <CaretRightIcon
                       size={13}
                       color="var(--mantine-color-dimmed)"

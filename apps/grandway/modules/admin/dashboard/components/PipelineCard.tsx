@@ -223,7 +223,7 @@ export function PipelineCard({ filters }: DashboardSectionProps) {
     >
       <SectionState
         isPending={isPending}
-        isError={isError}
+        isError={isError && !data}
         errorMessage="Couldn't load the pipeline."
         onRetry={() => refetch()}
         isRetrying={isRefetching}

@@ -187,7 +187,9 @@ export function useDueReminders() {
   return {
     buckets,
     isPending: results.some((r) => r.isPending),
-    isError: results.some((r) => r.isError),
+    // A failed background refetch keeps the rows already on screen; only a
+    // window with nothing to show counts as failed.
+    isError: results.some((r) => r.isError && !r.data),
     isRefetching: results.some((r) => r.isRefetching),
     refetch: () => {
       void overdue.refetch();
