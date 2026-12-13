@@ -28,7 +28,10 @@ const FISCAL_YEAR_PATTERN = /^\d{4}\/\d{2}$/;
  * all per key and 400 on every half-typed value. Only a complete label, or an
  * empty string to clear, reaches the parent.
  *
- * "New applicant" is drawn only for accounts that may create one.
+ * "New applicant" is the primary action and is drawn only for accounts that
+ * may create one. "New lead" sits beside it as a secondary button and opens
+ * the lead board with its "Add lead" form already open — a lead has no create
+ * route of its own.
  */
 export function DashboardHeaderControls({
   fiscalYear,
@@ -37,7 +40,8 @@ export function DashboardHeaderControls({
   onCountryChange,
   onRefresh,
 }: DashboardHeaderControlsProps) {
-  const { applicantCreate: canCreateApplicant } = useCapabilities();
+  const { applicantCreate: canCreateApplicant, leads: canWorkLeads } =
+    useCapabilities();
   const { data: countries, isLoading: isLoadingCountries } = useCountries();
 
   // "Adjust state when a prop changes" via a render-time comparison (React's documented
@@ -98,6 +102,16 @@ export function DashboardHeaderControls({
           <ArrowClockwiseIcon size={16} aria-hidden />
         </ActionIcon>
       </Tooltip>
+      {canWorkLeads ? (
+        <Button
+          component={Link}
+          href={DASHBOARD_LINKS.newLead}
+          variant="default"
+          rightSection={<PlusIcon size={14} aria-hidden />}
+        >
+          New lead
+        </Button>
+      ) : null}
       {canCreateApplicant ? (
         <Button
           component={Link}

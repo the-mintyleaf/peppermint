@@ -25,15 +25,15 @@ dashboard when `caps.dashboard` holds (`admin` / `lead_manager`) and
 
 ## Layout (top to bottom)
 
-| Row | Card                                  | Width (lg) | Data                                          | Links to                                            |
-| --- | ------------------------------------- | ---------- | --------------------------------------------- | --------------------------------------------------- |
-| 0   | `DashboardGreeting` + header controls | 12         | `/auth/me/`, `summary` fetch time             | "New applicant" → `/admin/applicants/new`           |
-| 1   | `KpiRow` → 4 × `KpiCard`              | 3 each     | `summary.volumes` + `pipeline`                | whole card → leads / applicants / journeys / offers |
-| 2   | `PipelineCard`                        | 8          | `pipeline` (Leads / Journeys / Offers switch) | header arrow follows the open view                  |
-| 2   | `DestinationsCard`                    | 4          | one `/applicants/?country=` count per country | header arrow → `/admin/applicants`                  |
-| 3   | `AttentionCard`                       | 4          | `summary.alerts` (8 rows)                     | each row → the list that owns the alert             |
-| 3   | `FollowUpsCard`                       | 8          | `/reminders/` (three due windows)             | each row → its applicant, or the client list        |
-| 4   | `RecentApplicantsCard`                | 12         | first page of `/applicants/`                  | name → applicant; header arrow → the list           |
+| Row | Card                                  | Width (lg) | Data                                          | Links to                                                                                                                      |
+| --- | ------------------------------------- | ---------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| 0   | `DashboardGreeting` + header controls | 12         | `/auth/me/`, `summary` fetch time             | "New applicant" → `/admin/applicants/new`; "New lead" → `/admin/lead-management?new=lead` (the board opens its Add lead form) |
+| 1   | `KpiRow` → 4 × `KpiCard`              | 3 each     | `summary.volumes` + `pipeline`                | whole card → leads / applicants / journeys / offers                                                                           |
+| 2   | `PipelineCard`                        | 8          | `pipeline` (Leads / Journeys / Offers switch) | header arrow follows the open view                                                                                            |
+| 2   | `DestinationsCard`                    | 4          | one `/applicants/?country=` count per country | header arrow → `/admin/applicants`                                                                                            |
+| 3   | `AttentionCard`                       | 4          | `summary.alerts` (8 rows)                     | each row → the list that owns the alert                                                                                       |
+| 3   | `FollowUpsCard`                       | 8          | `/reminders/` (three due windows)             | each row → its applicant, or the client list                                                                                  |
+| 4   | `RecentApplicantsCard`                | 12         | first page of `/applicants/`                  | name → applicant; header arrow → the list                                                                                     |
 
 All destinations are in `dashboard.links.ts`. They are always a module's plain
 list — never a `?status=` seed, because the table shells let `forceFilters` win
@@ -66,7 +66,7 @@ keys back only when a card needs them.
 | `DotMatrix`               | Column chart drawn in dots. Flexible width by default; `dotSize` pins it. Exact figures go in `ariaLabel` / `showValues` |
 | `SectionState`            | Shared loading / error / empty chrome                                                                                    |
 | `ReminderRowView`         | One follow-up row                                                                                                        |
-| `DashboardHeaderControls` | Fiscal year, country, Refresh, "New applicant" (only with `caps.applicantCreate`)                                        |
+| `DashboardHeaderControls` | Fiscal year, country, Refresh, "New lead" (`caps.leads`), "New applicant" (only with `caps.applicantCreate`)             |
 | `SuperadminLanding`       | The superadmin home                                                                                                      |
 
 ## Access

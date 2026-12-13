@@ -39,9 +39,12 @@ export function ModalTableShell<
   onReviewClick,
   disableReviewButton,
   getErrorMessage,
+  defaultCreateModalOpen = false,
   ...rest
 }: ModalTableShellProps<TRow, TCreate, TEdit>) {
-  const [isCreateModalOpen, handlersCreateModal] = useDisclosure(false);
+  const [isCreateModalOpen, handlersCreateModal] = useDisclosure(
+    defaultCreateModalOpen,
+  );
   const [isEditModalOpen, handlersEditModal] = useDisclosure(false);
   const [activeEditRecord, setActiveEditRecord] = useState<TRow | null>(null);
   const [editLoading, setEditLoading] = useState(false);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ModalTableShell } from "@peppermint/admin";
 import type { DataTableShellTab } from "@peppermint/admin";
@@ -49,6 +49,9 @@ import { getLeadManagementColumns } from "./leadManagement.columns";
 
 /** `?lead=<id>` — the open drawer. Notifications deep-link here (`notifications.utils.ts`). */
 const LEAD_PARAM = "lead";
+
+const NEW_PARAM = "new";
+const NEW_LEAD_VALUE = "lead";
 
 /**
  * The backend rejects *any* PATCH whose body includes an inactive `source`,
@@ -101,7 +104,37 @@ function useOpenLeadParam() {
   return { openLeadId, setOpenLeadId };
 }
 
+/**
+ * `?new=lead` — arrive with the "Add lead" form already open. The dashboard's
+ * "New lead" button links here (`NEW_LEAD_HREF`), because a lead is created in
+ * this board's modal and has no route of its own.
+ *
+ * The flag is read once and then removed from the URL, so a refresh or a shared
+ * link does not reopen the form.
+ */
+function useNewLeadParam(): boolean {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [startWithNewLead] = useState(
+    () => searchParams.get(NEW_PARAM) === NEW_LEAD_VALUE,
+  );
+
+  useEffect(() => {
+    if (searchParams.get(NEW_PARAM) !== NEW_LEAD_VALUE) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete(NEW_PARAM);
+    const query = next.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
+  }, [searchParams, pathname, router]);
+
+  return startWithNewLead;
+}
+
 function LeadManagementBoardContent() {
+  const startWithNewLead = useNewLeadParam();
   const { isLeadManager } = useCurrentUser();
   const { isLeadAdmin } = useLeadAccess();
   // A leads hit in the global spotlight lands here carrying the matched name —
@@ -167,6 +200,7 @@ function LeadManagementBoardContent() {
             ? "Your assigned leads"
             : "All leads across the team",
         }}
+        defaultCreateModalOpen={startWithNewLead}
         createModalTitle="Add lead"
         editModalTitle="Edit lead"
         modalWidth={640}
