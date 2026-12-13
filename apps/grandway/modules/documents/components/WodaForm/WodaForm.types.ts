@@ -11,6 +11,11 @@ export interface WodaFormProps extends DocumentFormProps {
    * MOI pass `"lor"` / `"moi"`.
    */
   clipboardFamily?: string;
+  /**
+   * The letter's type, for the ones in the Annual income sync: Annual income
+   * itself (the master) and the letters that copy from it. Others omit it.
+   */
+  documentType?: string;
 }
 
 /**
@@ -29,4 +34,6 @@ export interface CreateSchemaFormOptions {
   transformSubmit?: (content: DocumentContent) => DocumentContent;
   /** See `WodaFormProps.clipboardFamily`. */
   clipboardFamily?: string;
+  /** See `WodaFormProps.documentType`. */
+  documentType?: string;
 }

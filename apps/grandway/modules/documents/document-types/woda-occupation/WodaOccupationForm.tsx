@@ -81,4 +81,6 @@ const schema: WodaFormSchema = {
 
 export const WodaOccupationForm = createSchemaForm(schema, {
   displayName: "WodaOccupationForm",
+  // Takes part in the Annual income sync (`utils/wodaIncomeSync.ts`).
+  documentType: "woda-occupation",
 });

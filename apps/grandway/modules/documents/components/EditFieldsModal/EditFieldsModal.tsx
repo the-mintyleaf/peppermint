@@ -66,6 +66,9 @@ export function EditFieldsModal() {
       {/* The theme zeroes the modal body padding; each `Form` supplies its own. */}
       {Form && (
         <Form
+          // A fresh form per document: forms read `initialContent` once, and
+          // "Edit in Annual income" switches documents with the modal open.
+          key={activeDocument.id}
           applicantId={activeDocument.applicantId}
           studentFullData={studentFullData}
           initialContent={activeDocument.content}

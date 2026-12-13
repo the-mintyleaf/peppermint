@@ -78,4 +78,6 @@ const schema: WodaFormSchema = {
 
 export const WodaAgricultureIncomeForm = createSchemaForm(schema, {
   displayName: "WodaAgricultureIncomeForm",
+  // Takes part in the Annual income sync (`utils/wodaIncomeSync.ts`).
+  documentType: "woda-agriculture-income",
 });

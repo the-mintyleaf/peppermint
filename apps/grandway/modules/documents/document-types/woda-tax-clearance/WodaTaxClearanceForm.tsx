@@ -47,4 +47,6 @@ const schema: WodaFormSchema = {
 
 export const WodaTaxClearanceForm = createSchemaForm(schema, {
   displayName: "WodaTaxClearanceForm",
+  // Takes part in the Annual income sync (`utils/wodaIncomeSync.ts`).
+  documentType: "woda-tax-clearance",
 });
