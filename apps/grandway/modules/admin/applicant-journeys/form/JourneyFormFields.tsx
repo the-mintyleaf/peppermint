@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CreatableSelect,
   Group,
   NumberInput,
   Select,
@@ -10,7 +11,11 @@ import {
 } from "@peppermint/ui";
 import { useFormInstance } from "@peppermint/admin";
 // Concrete-file import — never the `institutions` barrel.
-import { useCountries } from "@/modules/admin/institutions/institutions.hooks";
+import {
+  useCountries,
+  useCreatableCountry,
+} from "@/modules/admin/institutions/institutions.hooks";
+import type { Country } from "@/modules/admin/institutions/institutions.types";
 import type { JourneyFormValues } from "./JourneyForm.types";
 
 /**
@@ -30,6 +35,11 @@ const STUDY_LEVEL_OPTIONS = [
   { value: "phd", label: "PhD" },
   { value: "other", label: "Other" },
 ];
+
+/** The journey stores the country's NAME (not its id), so options are keyed by name. */
+function countryNameOption(country: Country) {
+  return { value: country.name, label: country.name };
+}
 
 interface FieldGroupProps {
   isLoading: boolean;
@@ -60,12 +70,17 @@ export function TargetCountryField({
 }: TargetCountryFieldProps) {
   const { form } = useFormInstance<JourneyFormValues>();
   const { data: countries = [], isLoading: countriesLoading } = useCountries();
+  // Admins can add a missing country by typing it (`dev-creatable-reference-selects`).
+  const { creatableProps: countryCreatable } = useCreatableCountry(
+    countryNameOption,
+    { usableOnly: true },
+  );
   const current = form.getValues().target_country;
 
   const options = countries
     .filter((country) => country.is_usable)
     .sort((a, b) => a.display_order - b.display_order)
-    .map((country) => ({ value: country.name, label: country.name }));
+    .map(countryNameOption);
 
   const data =
     current && !options.some((o) => o.value === current)
@@ -75,23 +90,35 @@ export function TargetCountryField({
         ]
       : options;
 
+  const createHint = countryCreatable.canCreate
+    ? "Type a new name to add a country you don't see."
+    : undefined;
+
   return (
-    <Select
+    <CreatableSelect
       label={label}
-      description={description}
+      description={
+        [description, createHint].filter(Boolean).join(" · ") || undefined
+      }
       placeholder={countriesLoading ? "Loading countries…" : "Not decided yet"}
       data={data}
-      searchable
+      loading={countriesLoading}
+      nothingFoundMessage={
+        countryCreatable.canCreate
+          ? "No matching country"
+          : "No matching country. Ask an admin to add it."
+      }
       clearable
       disabled={isLoading}
       {...form.getInputProps("target_country")}
-      // Mantine's clearable Select emits `null`, but the field is a plain
-      // `string` (`""` means unset) — normalize so a cleared value round-trips
-      // instead of tripping `z.string()`.
+      // The clearable select emits `null`, but the field is a plain `string`
+      // (`""` means unset) — normalize so a cleared value round-trips instead
+      // of tripping `z.string()`.
       onChange={(value) => {
         form.setFieldValue("target_country", value ?? "");
         onCountryChange?.(value ?? "");
       }}
+      {...countryCreatable}
     />
   );
 }

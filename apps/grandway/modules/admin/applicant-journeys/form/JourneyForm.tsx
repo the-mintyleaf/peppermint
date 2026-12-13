@@ -10,6 +10,8 @@ import type { ModalFormComponentProps } from "@peppermint/admin";
 import { Button, Select, Stack, Text, TextInput } from "@peppermint/ui";
 import { useDebounce } from "@peppermint/utils";
 import { FormSection } from "@/components/FormSection";
+import { ManageLink } from "@/components/ManageLink";
+import { useCapabilities } from "@/config/access";
 import { z } from "zod";
 // Concrete-file import, not the `applicants` barrel — that barrel's
 // `ApplicantDetail.tsx` pulls in the workspace `JourneysTab`,
@@ -287,6 +289,7 @@ function PresetApplicantField({ applicantId }: { applicantId: string }) {
 
 function ApplicantSearchField({ isLoading }: { isLoading: boolean }) {
   const { form } = useFormInstance<JourneyFormValues>();
+  const caps = useCapabilities();
   const [searchInput, setSearchInput] = useState("");
   const debouncedSearch = useDebounce(searchInput, 300);
   const trimmed = debouncedSearch.trim();
@@ -319,7 +322,19 @@ function ApplicantSearchField({ isLoading }: { isLoading: boolean }) {
       <Select
         label="Applicant"
         placeholder="Search by name"
-        description="Who is pursuing this objective?"
+        description={
+          <>
+            Who is pursuing this objective?
+            {caps.applicantCreate ? (
+              <>
+                {" "}
+                <ManageLink href="/admin/applicants/new">
+                  Add an applicant
+                </ManageLink>
+              </>
+            ) : null}
+          </>
+        }
         required
         searchable
         searchValue={searchInput}

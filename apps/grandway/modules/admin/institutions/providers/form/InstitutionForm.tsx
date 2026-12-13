@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import {
   Alert,
   Button,
+  CreatableSelect,
   Select,
   Stack,
   Textarea,
@@ -21,7 +22,11 @@ import {
   refineAvailabilityNote,
 } from "../../components/AvailabilityFields";
 import { INSTITUTION_TYPE_OPTIONS } from "../../institutions.constants";
-import { useCountries } from "../../institutions.hooks";
+import {
+  countryIdOption,
+  useCountries,
+  useCreatableCountry,
+} from "../../institutions.hooks";
 import type { InstitutionFormValues } from "../../institutions.types";
 import type { InstitutionFormProps } from "./InstitutionForm.types";
 
@@ -96,11 +101,11 @@ function Fields({
   originalCountry: string;
 }) {
   const { form } = useFormInstance<InstitutionFormValues>();
-  const { data: countries = [] } = useCountries();
+  const { data: countries = [], isLoading: countriesLoading } = useCountries();
+  const { creatableProps: countryCreatable } = useCreatableCountry();
 
   const countryOptions = useMemo(
-    () =>
-      countries.map((c) => ({ value: c.id, label: `${c.name} (${c.code})` })),
+    () => countries.map(countryIdOption),
     [countries],
   );
   const countryChanged =
@@ -108,14 +113,21 @@ function Fields({
 
   return (
     <>
-      <Select
+      <CreatableSelect
         label="Country"
         placeholder="Pick a country"
+        description={
+          countryCreatable.canCreate
+            ? "Type a new name to add a country you don't see."
+            : undefined
+        }
         data={countryOptions}
+        loading={countriesLoading}
+        nothingFoundMessage="No matching country. Ask an admin to add it."
         required
-        searchable
         disabled={isLoading}
         {...form.getInputProps("country")}
+        {...countryCreatable}
       />
       {countryChanged ? (
         <Alert

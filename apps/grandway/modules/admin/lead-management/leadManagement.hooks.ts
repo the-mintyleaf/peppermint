@@ -7,8 +7,11 @@ import {
   useQuery,
   useQueryClient,
 } from "@peppermint/ui";
+import type { CreatableSelectOption } from "@peppermint/ui";
 import { useAppMutation } from "@peppermint/admin";
 import type { NotesAdapter } from "@/components/notes-panel";
+import { toReferenceCode } from "@/lib/referenceCode";
+import { useCreatableReference } from "@/lib/useCreatableReference";
 import { getApiError, getApiErrorMessage } from "@/lib/authErrorMessages";
 import {
   changeLeadStage,
@@ -36,6 +39,8 @@ import {
   updateLossReason,
 } from "./leadManagement.api";
 import { emptyCategoryCounts, toLeadBoardRow } from "./leadCategory.utils";
+import { useLeadAccess } from "./leadAccess.hooks";
+import { referenceEntryLabel } from "./referenceEntry.utils";
 import { getLeadNoteErrorMessage, isStaleLeadError } from "./leadErrors.utils";
 import {
   deletedLeadsKey,
@@ -555,5 +560,53 @@ export function useAddLeadVisitNote(leadId: string, leadName: string) {
       const notFound = getApiError(error).code === "LEADS_LEAD_NOT_FOUND";
       if (isStaleLeadError(error) || notFound) refreshLead(leadId);
     },
+  });
+}
+
+// ── Inline create from a picker (Admin only) ─────────────────────────────────
+
+/** A lead source or loss reason as a picker option; matched on its name. */
+export function referenceEntryOption(
+  entry: ReferenceEntry,
+): CreatableSelectOption {
+  return {
+    value: entry.id,
+    label: referenceEntryLabel(entry),
+    matchText: entry.name,
+  };
+}
+
+/**
+ * The create row for the lead form's source picker. After a 409, only active
+ * sources are searched: a retired one can't be picked, so it is reported.
+ */
+export function useCreatableLeadSource() {
+  const { isLeadAdmin } = useLeadAccess();
+  return useCreatableReference<ReferenceEntry>({
+    canCreate: isLeadAdmin,
+    noun: "lead source",
+    create: (name) => createLeadSource({ code: toReferenceCode(name), name }),
+    toOption: referenceEntryOption,
+    nameOf: (entry) => entry.name,
+    findExisting: fetchLeadSources,
+    deriveCode: toReferenceCode,
+    invalidateKeys: [leadSourceQueryKeys.lists()],
+    errorTitle: "Couldn't add lead source",
+  });
+}
+
+/** The create row for the mark-lost dialog's reason picker. */
+export function useCreatableLossReason() {
+  const { isLeadAdmin } = useLeadAccess();
+  return useCreatableReference<ReferenceEntry>({
+    canCreate: isLeadAdmin,
+    noun: "loss reason",
+    create: (name) => createLossReason({ code: toReferenceCode(name), name }),
+    toOption: referenceEntryOption,
+    nameOf: (entry) => entry.name,
+    findExisting: fetchLossReasons,
+    deriveCode: toReferenceCode,
+    invalidateKeys: [lossReasonQueryKeys.lists()],
+    errorTitle: "Couldn't add loss reason",
   });
 }

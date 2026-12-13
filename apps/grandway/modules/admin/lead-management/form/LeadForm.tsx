@@ -7,16 +7,18 @@ import {
   useFormInstance,
 } from "@peppermint/admin";
 import type { ModalFormComponentProps } from "@peppermint/admin";
-import { Button, Loader, Select, Stack, TextInput } from "@peppermint/ui";
-import type { ComboboxItem } from "@peppermint/ui";
-import { useCreateLeadSource, useLeadSources } from "../leadManagement.hooks";
+import { Button, CreatableSelect, Stack, TextInput } from "@peppermint/ui";
+import {
+  referenceEntryOption,
+  useCreatableLeadSource,
+  useLeadSources,
+} from "../leadManagement.hooks";
 import { useLeadAccess } from "../leadAccess.hooks";
 import type {
   LeadBoardRow,
   LeadCreatePayload,
   LeadSource,
 } from "../leadManagement.types";
-import { referenceEntryLabel, toReferenceCode } from "../referenceEntry.utils";
 import { AcademicBackgroundSection } from "./AcademicBackgroundSection";
 import { ContactNumbersField } from "./ContactNumbersField";
 import { LanguageSection } from "./LanguageSection";
@@ -29,8 +31,6 @@ import {
   toLeadPayload,
 } from "./LeadForm.utils";
 import { StudyInterestSection } from "./StudyInterestSection";
-
-const CREATE_SOURCE_VALUE = "__create_new_source__";
 
 /**
  * Shared create+edit form (`POST`/`PATCH /api/v1/leads/`,
@@ -122,8 +122,7 @@ function Fields({
   // covers `superadmin`, refused with `LEADS_ACTOR_FORBIDDEN` too).
   const { isLeadAdmin: isAdmin } = useLeadAccess();
   const selectedSource = sources.find((s) => s.id === form.values.source);
-  const [sourceSearch, setSourceSearch] = useState("");
-  const createSourceMutation = useCreateLeadSource();
+  const { creatableProps: sourceCreatable } = useCreatableLeadSource();
 
   // `fetchLeadSources()` never sends `include_inactive=true` (retired
   // sources must stay hidden from every picker except the reference-data
@@ -134,50 +133,7 @@ function Fields({
   // `toUpdatePayload` (LeadManagementBoard.tsx) still omits `source` from
   // the PATCH when it's untouched, so leaving the field alone doesn't block
   // saving the rest of the edit.
-  const sourceOptions = sources.map((s) => ({
-    value: s.id,
-    label: referenceEntryLabel(s),
-  }));
-
-  const trimmedSearch = sourceSearch.trim();
-  // Only Admins may create a source (`LEADS_ACTOR_FORBIDDEN` for anyone else
-  // — `docs/backend/lead-management/INTEGRATION.md` §6), so this option only
-  // ever appears for `authorityType === "admin"`. It is offered only once
-  // there is text to name the source with, that text isn't already a source,
-  // and it can produce a valid `code`.
-  const canCreateTypedSource =
-    isAdmin &&
-    trimmedSearch !== "" &&
-    toReferenceCode(trimmedSearch) !== "" &&
-    !sources.some(
-      (s) =>
-        referenceEntryLabel(s).toLowerCase() === trimmedSearch.toLowerCase(),
-    );
-
-  const selectData = canCreateTypedSource
-    ? [
-        ...sourceOptions,
-        {
-          value: CREATE_SOURCE_VALUE,
-          label: `+ Add "${trimmedSearch}" as a new lead source`,
-        },
-      ]
-    : sourceOptions;
-
-  const handleCreateTypedSource = async () => {
-    try {
-      const created = await createSourceMutation.mutateAsync({
-        code: toReferenceCode(trimmedSearch),
-        name: trimmedSearch,
-      });
-      form.setFieldValue("source", created.id);
-      form.setFieldValue("source_detail", "");
-      setSourceSearch(referenceEntryLabel(created));
-    } catch {
-      // `useCreateLeadSource` already raised the notification; the picker
-      // keeps the typed text so the admin can retry or pick something else.
-    }
-  };
+  const sourceOptions = sources.map(referenceEntryOption);
 
   return (
     <>
@@ -198,7 +154,7 @@ function Fields({
         {...form.getInputProps("email")}
       />
 
-      <Select
+      <CreatableSelect
         label="Lead source"
         placeholder={
           sourcesLoading ? "Loading sources…" : "How did they hear about us?"
@@ -206,45 +162,27 @@ function Fields({
         description={
           isAdmin ? "Type a new name to add a source you don't see." : undefined
         }
-        data={selectData}
-        // Mantine's own filter, deliberately: it is skipped while the search
-        // text still equals the selected option's label, so reopening the
-        // dropdown after a pick shows every source rather than only the one
-        // already chosen. Filtering by hand outside the component (as this
-        // did) loses that and strands the user on a one-item list. The
-        // create row is exempt — it is an action, not a match.
-        filter={({ options, search }) => {
-          const query = search.trim().toLowerCase();
-          return (options as ComboboxItem[]).filter(
-            (option) =>
-              option.value === CREATE_SOURCE_VALUE ||
-              option.label.toLowerCase().includes(query),
-          );
-        }}
-        searchable
-        searchValue={sourceSearch}
-        onSearchChange={setSourceSearch}
-        nothingFoundMessage={sourcesLoading ? "Loading…" : "No matching source"}
-        rightSection={
-          sourcesLoading || createSourceMutation.isPending ? (
-            <Loader size="xs" />
-          ) : undefined
+        data={sourceOptions}
+        loading={sourcesLoading}
+        nothingFoundMessage={
+          sourcesLoading
+            ? "Loading…"
+            : isAdmin
+              ? "No matching source"
+              : "No matching source. Ask an admin to add it."
         }
         required
-        disabled={isLoading || createSourceMutation.isPending}
+        disabled={isLoading}
         {...form.getInputProps("source")}
         onChange={(value) => {
-          if (value === CREATE_SOURCE_VALUE) {
-            void handleCreateTypedSource();
-            return;
-          }
           form.setFieldValue("source", value ?? "");
-          // Always clear on any source change, not just when the new
-          // source doesn't require one — an explanation written for the
-          // old source is never valid for a different one, even when
-          // both happen to require detail.
+          // Always clear on any source change (picked or just created), not
+          // just when the new source doesn't require one — an explanation
+          // written for the old source is never valid for a different one,
+          // even when both happen to require detail.
           form.setFieldValue("source_detail", "");
         }}
+        {...sourceCreatable}
       />
 
       {selectedSource?.requires_detail ? (

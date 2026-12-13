@@ -56,6 +56,20 @@ const revoke = useAppMutation({
 revoke.mutate();
 ```
 
+`shouldNotifyError(error) => boolean` skips the red toast for an error the caller
+recovers from itself. `onError` still runs. Example: an inline create that answers
+a 409 duplicate by selecting the existing record:
+
+```ts
+const create = useAppMutation({
+  mutationFn: createCountry,
+  errorTitle: "Couldn't add country",
+  invalidateKeys: [countryKeys.lists()],
+  shouldNotifyError: (error) =>
+    (error as { response?: { status?: number } })?.response?.status !== 409,
+});
+```
+
 ## Columns
 
 `statusColumn`, `dateColumn`, `booleanColumn`, and the `<StatusBadge>` component
