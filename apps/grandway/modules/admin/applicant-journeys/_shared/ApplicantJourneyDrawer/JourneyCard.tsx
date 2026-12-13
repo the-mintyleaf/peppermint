@@ -10,21 +10,12 @@ import {
   UnstyledButton,
 } from "@peppermint/ui";
 import { CaretRightIcon } from "@phosphor-icons/react/dist/csr/CaretRight";
-import type { Checklist } from "@/modules/admin/checklists/checklists.types";
 import { STAGE_COLORS, STAGE_LABELS } from "../../applicantJourneys.labels";
-import type { ApplicantJourney } from "../../applicantJourneys.types";
-import classes from "./JourneyCard.module.css";
+import type { JourneyCardProps } from "./ApplicantJourneyDrawer.types";
+import classes from "./ApplicantJourneyDrawer.module.css";
 
 /** One journey: where to, how far along its stages, how far through its checklist. */
-export function JourneyCard({
-  journey,
-  checklist,
-  onOpen,
-}: {
-  journey: ApplicantJourney;
-  checklist: Checklist | undefined;
-  onOpen: () => void;
-}) {
+export function JourneyCard({ journey, checklist, onOpen }: JourneyCardProps) {
   const destination = journey.target_country || "Destination not decided";
   const plan = [
     journey.target_program_name,

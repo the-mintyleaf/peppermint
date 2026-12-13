@@ -10,7 +10,7 @@ import {
   Text,
   Title,
 } from "@peppermint/ui";
-import { CaretLeftIcon } from "@phosphor-icons/react/dist/csr/CaretLeft";
+import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 
 import { QueryErrorState } from "@/components/QueryErrorState";
 // Concrete-file imports, never the `applicants` / `checklists` barrels (cycle).
@@ -19,13 +19,18 @@ import { useChecklistsList } from "@/modules/admin/checklists/checklists.hooks";
 import { applicantWorklistListParams } from "@/modules/admin/checklists/checklists.params";
 
 import { useJourneyList } from "../../applicantJourneys.hooks";
-import { applicantJourneysListParams } from "../../applicantJourneys.params";
 import type { ApplicantJourney } from "../../applicantJourneys.types";
 import { AddJourneyForm } from "../../form/AddJourneyForm";
+import {
+  applicantJourneysListParams,
+  TERMINAL_JOURNEY_STAGES,
+} from "../../applicantJourneys.params";
 import type {
   ApplicantJourneyDrawerProps,
+  DrawerBodyProps,
   DrawerView,
 } from "./ApplicantJourneyDrawer.types";
+import { DrawerHeader } from "./DrawerHeader";
 import { JourneyListPanel } from "./JourneyListPanel";
 import { JourneyPanel } from "./JourneyPanel";
 
@@ -42,13 +47,6 @@ function landingView(
   if (journeyId) return { kind: "journey", id: journeyId };
   if (journeys.length === 1) return { kind: "journey", id: journeys[0].id };
   return { kind: "list" };
-}
-
-interface DrawerBodyProps {
-  applicantId: string;
-  journeyId?: string;
-  view: DrawerView | null;
-  onViewChange: (view: DrawerView) => void;
 }
 
 function DrawerBody({
@@ -96,18 +94,27 @@ function DrawerBody({
 
   return (
     <Stack gap="md">
-      {backToList ? (
-        <Button
-          variant="subtle"
-          color="gray"
-          size="compact-xs"
-          leftSection={<CaretLeftIcon size={12} aria-hidden />}
-          onClick={() => onViewChange({ kind: "list" })}
-          style={{ alignSelf: "flex-start" }}
-        >
-          All journeys
-        </Button>
-      ) : null}
+      <DrawerHeader
+        applicantName={applicantName}
+        activeCount={
+          list.data
+            ? journeys.filter((j) => !TERMINAL_JOURNEY_STAGES.has(j.stage))
+                .length
+            : null
+        }
+        onBack={backToList ? () => onViewChange({ kind: "list" }) : undefined}
+        action={
+          current.kind === "list" && journeys.length > 0 ? (
+            <Button
+              size="xs"
+              leftSection={<PlusIcon size={14} aria-hidden />}
+              onClick={() => onViewChange({ kind: "add" })}
+            >
+              Add journey
+            </Button>
+          ) : undefined
+        }
+      />
 
       {current.kind === "list" ? (
         list.isError ? (
@@ -137,10 +144,9 @@ function DrawerBody({
       {current.kind === "add" ? (
         <Stack gap="md">
           <Stack gap={2}>
-            <Title order={4}>Add a journey</Title>
+            <Title order={5}>Add a journey</Title>
             <Text size="xs" c="dimmed">
-              For {applicantName}. Only the destination and checklist matter now
-              — the rest can wait.
+              Only the destination and checklist matter now — the rest can wait.
             </Text>
           </Stack>
           <AddJourneyForm

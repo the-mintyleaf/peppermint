@@ -26,6 +26,7 @@ import classes from "./ChecklistChoiceField.module.css";
 import type {
   ChecklistChoiceFieldProps,
   ChecklistChoiceValues,
+  ChoiceCardProps,
 } from "./ChecklistChoiceField.types";
 import {
   activeStepCount,
@@ -34,13 +35,6 @@ import {
   checklistsForCountry,
   defaultBlankTitle,
 } from "./ChecklistChoiceField.utils";
-
-interface ChoiceCardProps {
-  value: string;
-  title: string;
-  detail: string;
-  badge?: string;
-}
 
 /** One option: a whole-card radio, title + what it gives you. */
 function ChoiceCard({ value, title, detail, badge }: ChoiceCardProps) {
@@ -93,7 +87,7 @@ export function ChecklistChoiceField({
   const choice = form.values.checklist;
   const isAdmin = authorityType === "admin";
   const countryId = countries.find((c) => c.name === country)?.id ?? null;
-  const { forCountry, general, standard } = checklistsForCountry(
+  const { forCountry, general, hasDefault } = checklistsForCountry(
     templates.data?.data ?? [],
     country,
   );
@@ -214,7 +208,7 @@ export function ChecklistChoiceField({
             opened={authoring}
             onClose={() => setAuthoring(false)}
             countryId={countryId}
-            makeDefault={standard === null}
+            makeDefault={!hasDefault}
           />
         </>
       ) : null}

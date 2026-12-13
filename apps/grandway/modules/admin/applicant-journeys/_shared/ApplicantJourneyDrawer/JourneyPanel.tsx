@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Anchor,
   Center,
+  Divider,
   Group,
   Loader,
   Modal,
@@ -23,13 +24,14 @@ import { JourneyForm, toJourneyUpdatePayload } from "../../form/JourneyForm";
 import { JourneyChecklistPanel } from "../../pages/detail/components/JourneyChecklistPanel";
 import { JourneyStageSwitch } from "../../pages/list/components/JourneyStageSwitch";
 import { JourneySummary } from "../JourneySummary";
+import type { JourneyPanelProps } from "./ApplicantJourneyDrawer.types";
 
 /**
  * One journey, top to bottom in the order it is read: where to and which
  * stage, the plan, then the checklist that is the actual work. Offers, files
  * and history stay on the applicant's profile, one link away.
  */
-export function JourneyPanel({ journeyId }: { journeyId: string }) {
+export function JourneyPanel({ journeyId }: JourneyPanelProps) {
   const [editing, setEditing] = useState(false);
   const updateMutation = useUpdateJourney(journeyId);
   const {
@@ -65,7 +67,9 @@ export function JourneyPanel({ journeyId }: { journeyId: string }) {
             {journey.target_country || "Destination not decided"}
           </Title>
           <Text size="xs" c="dimmed">
-            {journey.applicant.full_name}
+            {journey.preferred_intake
+              ? `Intake ${journey.preferred_intake}`
+              : "Intake not set"}
           </Text>
         </Stack>
         <JourneyStageSwitch journey={journey} fullWidth={false} />
@@ -73,8 +77,10 @@ export function JourneyPanel({ journeyId }: { journeyId: string }) {
 
       <JourneySummary journey={journey} onEdit={() => setEditing(true)} />
 
+      <Divider />
       <JourneyChecklistPanel journey={journey} />
 
+      <Divider />
       <Anchor
         size="xs"
         component={Link}

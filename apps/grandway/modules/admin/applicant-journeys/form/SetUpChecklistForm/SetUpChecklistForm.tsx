@@ -59,7 +59,15 @@ export function SetUpChecklistForm(props: SetUpChecklistFormProps) {
       </Text>
     );
   }
-  return <SetUpChecklistFormBody {...props} templates={templates.data.data} />;
+  // Keyed on the destination: FormWrapper reads `initial` once, so a country
+  // saved elsewhere (Edit journey) must remount the form, not leave it asking.
+  return (
+    <SetUpChecklistFormBody
+      key={props.journey.target_country}
+      {...props}
+      templates={templates.data.data}
+    />
+  );
 }
 
 function SetUpChecklistFormBody({

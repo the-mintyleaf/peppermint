@@ -4,6 +4,7 @@ import {
   Alert,
   Button,
   Center,
+  Divider,
   Group,
   Loader,
   SegmentedControl,
@@ -59,8 +60,9 @@ function LifecycleNote({ journey }: { journey: ApplicantJourneyDetail }) {
 }
 
 /**
- * One journey, read top to bottom: where to and its stage (the levers beside
- * it), the plan in one always-visible card, how it ended if it has, then its
+ * One journey, read top to bottom and divided into three bands: where to and
+ * its stage (the levers beside it); the plan (folded "Journey details") and how
+ * it ended if it has; then its
  * checklist, offers, files and history behind one section switch — so a long
  * checklist never pushes the rest out of reach.
  */
@@ -142,9 +144,11 @@ export function JourneyPane({
         </Group>
       </Group>
 
+      <Divider />
       <JourneySummary journey={journey} onEdit={() => onEdit(journey.id)} />
       <LifecycleNote journey={journey} />
 
+      <Divider />
       <SegmentedControl
         size="xs"
         value={section}

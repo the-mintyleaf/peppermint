@@ -1,22 +1,12 @@
 "use client";
 
-import { Button, Divider, Group, Stack, Text, Title } from "@peppermint/ui";
+import { Button, Divider, Stack, Text } from "@peppermint/ui";
 import { AirplaneTakeoffIcon } from "@phosphor-icons/react/dist/csr/AirplaneTakeoff";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
-import type { Checklist } from "@/modules/admin/checklists/checklists.types";
 import { ENDED_JOURNEY_STAGES } from "../../applicantJourneys.params";
 import type { ApplicantJourney } from "../../applicantJourneys.types";
+import type { JourneyListPanelProps } from "./ApplicantJourneyDrawer.types";
 import { JourneyCard } from "./JourneyCard";
-
-interface JourneyListPanelProps {
-  applicantName: string;
-  journeys: ApplicantJourney[];
-  /** Active checklists, matched to journeys by `journey`. */
-  checklists: Checklist[];
-  truncated: boolean;
-  onOpen: (journeyId: string) => void;
-  onAdd: () => void;
-}
 
 /** Nothing started yet: say so, say what a journey is, offer the one next step. */
 function NoJourneys({
@@ -39,7 +29,10 @@ function NoJourneys({
   );
 }
 
-/** Every journey this applicant has, open ones first, each with its checklist progress. */
+/**
+ * Every journey this applicant has, open ones first, each with its checklist
+ * progress. The heading (name, active count, Add journey) is the drawer's.
+ */
 export function JourneyListPanel({
   applicantName,
   journeys,
@@ -66,25 +59,13 @@ export function JourneyListPanel({
 
   return (
     <Stack gap="md">
-      <Group justify="space-between" align="flex-end" wrap="nowrap">
-        <Stack gap={2} style={{ minWidth: 0 }}>
-          <Title order={4}>{applicantName}</Title>
-          <Text size="xs" c="dimmed">
-            {journeys.length === 1
-              ? "1 journey"
-              : `${journeys.length} journeys`}
-          </Text>
-        </Stack>
-        <Button
-          size="xs"
-          leftSection={<PlusIcon size={14} aria-hidden />}
-          onClick={onAdd}
-          style={{ flexShrink: 0 }}
-        >
-          Add journey
-        </Button>
-      </Group>
-      <Stack gap="xs">{renderCards(open)}</Stack>
+      {open.length > 0 ? (
+        <Stack gap="xs">{renderCards(open)}</Stack>
+      ) : (
+        <Text size="sm" c="dimmed">
+          No active journey — every journey below has ended.
+        </Text>
+      )}
       {ended.length > 0 ? (
         <>
           <Divider label="Ended" labelPosition="left" />

@@ -18,3 +18,11 @@ export interface ChecklistChoiceFieldProps {
   /** Offer "Decide later" (adding a journey) — not when setting one up on purpose. */
   allowLater: boolean;
 }
+
+/** One radio-card option in the chooser. */
+export interface ChoiceCardProps {
+  value: string;
+  title: string;
+  detail: string;
+  badge?: string;
+}

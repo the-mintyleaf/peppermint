@@ -4,6 +4,7 @@ import { getApiError } from "@/lib/authErrorMessages";
 import {
   activateChecklist,
   createChecklist,
+  listChecklists,
 } from "@/modules/admin/checklists/checklists.api";
 import type { ChecklistDetail } from "@/modules/admin/checklists/checklists.types";
 import type { ChecklistStart } from "./applicantJourneys.types";
@@ -63,10 +64,19 @@ export async function startJourneyChecklist(
       throw error;
     }
   }
-  const created = await createChecklist({
-    journey: journeyId,
-    title: start.title,
+  // Create-then-activate is two requests: if an earlier activation failed, the
+  // draft it left is invisible to every `status=active` read, so a retry would
+  // create a second one. Reuse that draft instead.
+  const drafts = await listChecklists({
+    page: 1,
+    pageSize: 1,
+    search: "",
+    sort: [],
+    filters: { journey: journeyId, status: "draft" },
   });
+  const created =
+    drafts.data[0] ??
+    (await createChecklist({ journey: journeyId, title: start.title }));
   return created.status === "draft"
     ? await activateChecklist(created.id)
     : created;

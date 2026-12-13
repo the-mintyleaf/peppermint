@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { z } from "zod";
 import {
   FormWrapper,
@@ -78,7 +78,22 @@ function initialValues(applicantId: string): AddJourneyValues {
  * and folded away. One submit creates the journey and starts its checklist
  * (`useAddJourney`).
  */
-export function AddJourneyForm({
+export function AddJourneyForm(props: AddJourneyFormProps) {
+  // Wait for the saved checklists, so picking a country can preselect its
+  // standard one from the first pick. A failed load still shows the form —
+  // the chooser says so and offers Start blank / Decide later.
+  const templates = useTemplatesList(ACTIVE_TEMPLATES_PARAMS);
+  if (templates.isLoading) {
+    return (
+      <Text size="xs" c="dimmed" p={props.padded ? "md" : 0}>
+        Loading…
+      </Text>
+    );
+  }
+  return <AddJourneyFormBody {...props} />;
+}
+
+function AddJourneyFormBody({
   applicantId,
   onAdded,
   onCancel,
@@ -154,9 +169,14 @@ function DestinationSection({ isLoading }: { isLoading: boolean }) {
 /** The journey's other facts — rarely all known on day one, so folded away. */
 function MoreDetails({ isLoading }: { isLoading: boolean }) {
   const [open, setOpen] = useState(false);
+  const regionId = useId();
   return (
     <Box>
-      <UnstyledButton onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+      <UnstyledButton
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls={regionId}
+      >
         <Group gap={4}>
           {open ? (
             <CaretDownIcon size={14} aria-hidden />
@@ -172,7 +192,7 @@ function MoreDetails({ isLoading }: { isLoading: boolean }) {
         </Group>
       </UnstyledButton>
       <Collapse expanded={open}>
-        <Stack gap="md" pt="md">
+        <Stack gap="md" pt="md" id={regionId}>
           <StudyFields isLoading={isLoading} />
           <TimingBudgetFields isLoading={isLoading} />
           <NotesField isLoading={isLoading} />

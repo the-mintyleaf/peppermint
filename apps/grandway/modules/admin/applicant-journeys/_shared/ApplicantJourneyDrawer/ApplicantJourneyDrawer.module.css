@@ -16,3 +16,19 @@
   outline: 2px solid var(--mantine-primary-color-filled);
   outline-offset: 2px;
 }
+
+/* The drawer heading doubles as the way back — it has to look clickable. */
+.backLink {
+  border-radius: var(--mantine-radius-sm);
+  padding: 2px 4px;
+  margin-left: -4px;
+}
+
+.backLink:hover {
+  background-color: var(--mantine-color-default-hover);
+}
+
+.backLink:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}

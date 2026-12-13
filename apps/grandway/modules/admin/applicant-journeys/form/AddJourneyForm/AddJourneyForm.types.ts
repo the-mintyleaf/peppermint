@@ -11,7 +11,7 @@ export interface AddJourneyValues extends JourneyFormValues {
 export interface AddJourneyFormProps {
   /** Whose journey this is — fixed; the form never asks. */
   applicantId: string;
-  /** The journey exists (its checklist may still have failed — see `checklistFailed`). */
+  /** The journey exists (its checklist may still have failed — see `checklistError`). */
   onAdded: (result: AddJourneyResult) => void;
   /** Shows a Cancel beside the submit button. */
   onCancel?: () => void;

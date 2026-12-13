@@ -34,6 +34,13 @@ export function checklistsForCountry(
     forCountry,
     general: usable.filter((t) => !t.country),
     standard: forCountry.find((t) => t.is_default) ?? null,
+    // Counted over every template, step-less ones too: the country may only
+    // hold one default, applicable or not.
+    hasDefault:
+      Boolean(key) &&
+      templates.some(
+        (t) => t.is_default && t.country?.name.toLowerCase() === key,
+      ),
   };
 }
 
