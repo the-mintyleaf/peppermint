@@ -30,6 +30,7 @@ import type {
   DrawerBodyProps,
   DrawerView,
 } from "./ApplicantJourneyDrawer.types";
+import classes from "./ApplicantJourneyDrawer.module.css";
 import { DrawerHeader } from "./DrawerHeader";
 import { JourneyListPanel } from "./JourneyListPanel";
 import { JourneyPanel } from "./JourneyPanel";
@@ -194,7 +195,14 @@ export function ApplicantJourneyDrawer({
       onExitTransitionEnd={() => setView(null)}
       position="right"
       size="lg"
-      title={<Title order={4}>Applicant journey</Title>}
+      title={
+        <Text component="h2" size="sm" fw={700} tt="uppercase">
+          Applicant journey
+        </Text>
+      }
+      // A full-width rule under the title — the body's own padding would inset
+      // a divider placed inside it.
+      classNames={{ header: classes.drawerHeader }}
     >
       <DrawerBody
         applicantId={applicantId}
