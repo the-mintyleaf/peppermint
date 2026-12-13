@@ -69,9 +69,14 @@ export function DotMatrix({
   columns,
   rows,
   dotsWide = 1,
+  dotSize,
   showValues = false,
   ariaLabel,
 }: DotMatrixProps) {
+  // A fixed dot size pins each column's width; otherwise columns flex.
+  const columnStyle = dotSize
+    ? { flex: "none", width: dotSize * dotsWide }
+    : undefined;
   const max = Math.max(0, ...columns.map((column) => column.value));
   const cells = rows * dotsWide;
 
@@ -79,6 +84,7 @@ export function DotMatrix({
     <Group
       gap={dotsWide > 1 ? 6 : 0}
       wrap="nowrap"
+      justify={dotSize ? "flex-end" : undefined}
       align="flex-start"
       role="img"
       aria-label={ariaLabel}
@@ -95,7 +101,11 @@ export function DotMatrix({
 
         if (!showValues) {
           return (
-            <div key={column.key} className={classes.column}>
+            <div
+              key={column.key}
+              className={classes.column}
+              style={columnStyle}
+            >
               {dots}
             </div>
           );
@@ -107,7 +117,7 @@ export function DotMatrix({
             label={`${column.label}: ${column.value.toLocaleString()}`}
             withArrow
           >
-            <Stack gap={6} className={classes.column}>
+            <Stack gap={6} className={classes.column} style={columnStyle}>
               {dots}
               <Text size="xs" fw={600} ta="center" aria-hidden>
                 {column.value.toLocaleString()}

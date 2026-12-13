@@ -53,7 +53,7 @@ export function DashboardOverview() {
   const { reminders: canUseReminders } = useCapabilities();
   const queryClient = useQueryClient();
   // Only for its fetch time — the cards read the same cached entry.
-  const { dataUpdatedAt } = useDashboardSummary(filters);
+  const { dataUpdatedAt, isError } = useDashboardSummary(filters);
   const resetKeys = [filters.fiscalYear, filters.country];
 
   const refreshAll = () => {
@@ -68,10 +68,15 @@ export function DashboardOverview() {
 
       {/* `ModalPaper` is a fixed-height box that clips; this page scrolls
           inside it. */}
-      <ModalPaper withBorder className={classes.page}>
+      <ModalPaper
+        withBorder
+        className={classes.page}
+        style={{ overflowY: "auto" }}
+      >
         <Stack gap="lg" p="lg">
           <DashboardGreeting
             fetchedAt={dataUpdatedAt}
+            isError={isError}
             controls={
               <DashboardHeaderControls
                 fiscalYear={filters.fiscalYear}

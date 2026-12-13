@@ -12,6 +12,11 @@ export interface DotMatrixProps {
   rows: number;
   /** Dots per column, side by side. More dots = finer steps between values. */
   dotsWide?: number;
+  /**
+   * Fixed dot size in px. Omit to let the columns share the available width —
+   * the dots then grow and shrink with the card.
+   */
+  dotSize?: number;
   /** Print each column's value under it and show its label on hover. */
   showValues?: boolean;
   /** Read aloud in place of the dots. Name the subject and the figures. */

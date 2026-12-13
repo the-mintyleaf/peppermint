@@ -23,9 +23,9 @@ import { DotMatrix } from "./DotMatrix";
 import { SectionState } from "./SectionState";
 import type { DashboardSectionProps } from "./DashboardSection.types";
 
-const CHART_ROWS = 8;
-/** Dots across the whole chart, whatever the number of stages. */
-const CHART_DOTS_ACROSS = 36;
+const CHART_ROWS = 12;
+/** Dots across the whole chart, whatever the number of columns. */
+const CHART_DOTS_ACROSS = 60;
 
 interface PipelineView {
   value: string;
@@ -35,13 +35,33 @@ interface PipelineView {
   counts: (pipeline: DashboardPipeline) => Record<string, number>;
   labels: Record<string, string>;
   colors: Record<string, string>;
-  /** The stages work is still moving through — the chart's columns, in order. */
+  /** The chart's columns, in lifecycle order. */
+  columns: string[];
+  /** The stages work is still moving through. Their sum is the headline figure. */
   open: string[];
-  /** What the headline figure counts: the sum of `open`. */
+  /** What the headline figure counts. */
   openLabel: string;
-  /** Settled stages. Reported as words beside the figure, never as columns. */
-  settled: string[];
+  /** Settled stages reported as words beside the figure instead of as columns. */
+  aside: string[];
 }
+
+const LIVE_LEAD_STAGES = [
+  "new",
+  "contact_attempted",
+  "contacted",
+  "counselling",
+  "follow_up",
+  "ready_for_conversion",
+];
+
+const LIVE_JOURNEY_STAGES = [
+  "planning",
+  "profile_building",
+  "shortlisting",
+  "applying",
+  "offer_stage",
+  "visa_stage",
+];
 
 /**
  * Stage labels and colours come from the module that owns the stage, so a
@@ -56,16 +76,10 @@ const VIEWS: PipelineView[] = [
     counts: (pipeline) => pipeline.leads_by_stage,
     labels: LEAD_STAGE_LABELS,
     colors: LEAD_STAGE_COLORS,
-    open: [
-      "new",
-      "contact_attempted",
-      "contacted",
-      "counselling",
-      "follow_up",
-      "ready_for_conversion",
-    ],
+    columns: LIVE_LEAD_STAGES,
+    open: LIVE_LEAD_STAGES,
     openLabel: "live leads",
-    settled: ["converted", "lost"],
+    aside: ["converted", "lost"],
   },
   {
     value: "journeys",
@@ -75,16 +89,10 @@ const VIEWS: PipelineView[] = [
     counts: (pipeline) => pipeline.journeys_by_stage,
     labels: JOURNEY_STAGE_LABELS,
     colors: JOURNEY_STAGE_COLORS,
-    open: [
-      "planning",
-      "profile_building",
-      "shortlisting",
-      "applying",
-      "offer_stage",
-      "visa_stage",
-    ],
+    columns: LIVE_JOURNEY_STAGES,
+    open: LIVE_JOURNEY_STAGES,
     openLabel: "journeys under way",
-    settled: ["completed", "closed", "deferred"],
+    aside: ["completed", "closed", "deferred"],
   },
   {
     value: "offers",
@@ -94,9 +102,20 @@ const VIEWS: PipelineView[] = [
     counts: (pipeline) => pipeline.offers_by_status,
     labels: OFFER_STATUS_LABELS,
     colors: OFFER_STATUS_COLORS,
+    // Every status is a column here: with only two open statuses, a chart of
+    // the open ones alone would be two blocks.
+    columns: [
+      "draft",
+      "issued",
+      "accepted",
+      "rejected",
+      "withdrawn",
+      "deferred",
+      "expired",
+    ],
     open: ["draft", "issued"],
     openLabel: "offers open",
-    settled: ["accepted", "rejected", "withdrawn", "deferred", "expired"],
+    aside: [],
   },
 ];
 
@@ -108,13 +127,16 @@ function PipelineBody({
   pipeline: DashboardPipeline;
 }) {
   const counts = view.counts(pipeline);
-  const columns = view.open.map((key) => ({
+  const columns = view.columns.map((key) => ({
     key,
     label: view.labels[key],
     value: counts[key] ?? 0,
     color: view.colors[key],
   }));
-  const openTotal = columns.reduce((total, column) => total + column.value, 0);
+  const openTotal = view.open.reduce(
+    (total, key) => total + (counts[key] ?? 0),
+    0,
+  );
   const figures = columns
     .map((column) => `${column.label} ${column.value.toLocaleString()}`)
     .join(", ");
@@ -132,7 +154,7 @@ function PipelineBody({
         </Group>
 
         <Group gap="md">
-          {view.settled.map((key) => (
+          {view.aside.map((key) => (
             <Text key={key} size="xs" c="dimmed">
               {view.labels[key]}{" "}
               <Text span fw={600} c="var(--mantine-color-text)">

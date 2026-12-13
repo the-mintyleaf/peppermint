@@ -13,6 +13,7 @@ import type { DashboardGreetingProps } from "./DashboardGreeting.types";
  */
 export function DashboardGreeting({
   fetchedAt,
+  isError,
   controls,
 }: DashboardGreetingProps) {
   const { user, isLoading } = useCurrentUser();
@@ -36,6 +37,8 @@ export function DashboardGreeting({
                 {formatFetchedAt(fetchedAt)}
               </Text>
             </>
+          ) : isError ? (
+            "The latest figures couldn't be loaded"
           ) : (
             "Loading the latest figures…"
           )}

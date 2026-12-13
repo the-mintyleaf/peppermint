@@ -1,6 +1,5 @@
 /* A tinted page so the white cards read as cards. */
 .page {
-  overflow-y: auto;
   background-color: var(--mantine-color-gray-0);
 }
 

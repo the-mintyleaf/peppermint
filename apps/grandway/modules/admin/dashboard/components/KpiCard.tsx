@@ -40,6 +40,7 @@ export function KpiCard({
       withBorder
       radius="lg"
       p="lg"
+      h="100%"
       className={classes.card}
     >
       <Group justify="space-between" wrap="nowrap" gap="xs">
@@ -59,7 +60,10 @@ export function KpiCard({
         align="flex-end"
         wrap="nowrap"
         gap="md"
-        mt="xl"
+        // Pinned to the bottom edge, so the four figures share one baseline
+        // whatever the height of each chart.
+        mt="auto"
+        pt="xl"
       >
         <Stack gap={6} style={{ minWidth: 0 }}>
           {isPending ? (
@@ -85,9 +89,7 @@ export function KpiCard({
           </Text>
         </Stack>
 
-        <Box w={104} style={{ flex: "none" }}>
-          {chart}
-        </Box>
+        <Box style={{ flex: "none" }}>{chart}</Box>
       </Group>
     </Card>
   );

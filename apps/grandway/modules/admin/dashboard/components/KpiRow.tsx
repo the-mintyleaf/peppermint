@@ -21,6 +21,8 @@ import type { KpiCardProps } from "./KpiCard.types";
 
 /** Dots in a mini chart, top to bottom. */
 const CHART_ROWS = 6;
+/** Fixed, so a dot is the same size on every card whatever its column count. */
+const CHART_DOT_SIZE = 11;
 
 interface KpiSpec {
   id: string;
@@ -155,6 +157,7 @@ function MiniChart({
       columns={columns}
       rows={CHART_ROWS}
       dotsWide={dotsWideFor(columns.length)}
+      dotSize={CHART_DOT_SIZE}
       ariaLabel={`${spec.label} by ${spec.breakdownBy}: ${figures}`}
     />
   );
@@ -189,7 +192,11 @@ export function KpiRow({ filters }: DashboardSectionProps) {
                 pipeline.data ? (
                   <MiniChart spec={spec} pipeline={pipeline.data} />
                 ) : pipeline.isPending ? (
-                  <Skeleton height={62} radius="sm" />
+                  <Skeleton
+                    height={CHART_ROWS * CHART_DOT_SIZE}
+                    width={96}
+                    radius="sm"
+                  />
                 ) : null
               }
             />
