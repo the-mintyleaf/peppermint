@@ -433,7 +433,7 @@ export function TemplateHimchuliStatement() {
           <td>
             Closing Date:{" "}
             {form.values?.statement_end_date
-              ? dayjs(form.values.statement_end_date).format("DD-MMM-YYYY")
+              ? dayjs(form.values.statement_end_date).format("DD-MM-YYYY")
               : "N/A"}
           </td>
           <td>
@@ -553,7 +553,7 @@ export function TemplateHimchuliStatement() {
                 {form.values?.statement_end_date
                   ? dayjs(form.values.statement_end_date)
                       .add(1, "day")
-                      .format("DD-MMM-YYYY")
+                      .format("YYYY-MM-DD")
                   : "N/A"}
               </Text>
             </Group>
