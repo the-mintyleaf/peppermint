@@ -96,7 +96,12 @@ function categoryOptions(current: string) {
   return options;
 }
 
-function NoteFormFooter({ submitLabel, onCancel }: NoteFormFooterProps) {
+function NoteFormFooter({
+  submitLabel,
+  onCancel,
+  persistent,
+}: NoteFormFooterProps) {
+  const { form } = useFormInstance<NoteFormValues>();
   const { isLoading, handleSubmit } = useFormControls();
   return (
     <Group gap="xs" justify="flex-end">
@@ -105,9 +110,10 @@ function NoteFormFooter({ submitLabel, onCancel }: NoteFormFooterProps) {
         color="gray"
         size="xs"
         onClick={onCancel}
-        disabled={isLoading}
+        // An always-open box has nothing to back out of until it holds text.
+        disabled={isLoading || (persistent && !form.isDirty())}
       >
-        Cancel
+        {persistent ? "Clear" : "Cancel"}
       </Button>
       <Button size="xs" onClick={handleSubmit} loading={isLoading}>
         {submitLabel}
@@ -122,6 +128,8 @@ function NoteFields({
   showCategory,
   onCancel,
   popoverZIndex,
+  persistent,
+  bodyId,
 }: NoteFieldsProps) {
   const { form } = useFormInstance<NoteFormValues>();
   const { isLoading, handleSubmit } = useFormControls();
@@ -136,6 +144,9 @@ function NoteFields({
       event.preventDefault();
       void handleSubmit();
     } else if (event.key === "Escape") {
+      // An empty always-open box has no draft to protect: Escape belongs to
+      // whatever hosts it (a drawer closes, a page does nothing).
+      if (persistent && !form.isDirty()) return;
       // Keep Escape here: the panel lives in drawers and modals, which would
       // otherwise close on it and drop the draft before the discard check.
       event.preventDefault();
@@ -155,8 +166,11 @@ function NoteFields({
         maxRows={14}
         px="xs"
         maxLength={NOTE_BODY_MAX}
-        data-autofocus
-        autoFocus
+        id={bodyId}
+        // A form opened on purpose takes the cursor; the always-open box
+        // must not steal it from the page it sits on.
+        data-autofocus={persistent ? undefined : true}
+        autoFocus={!persistent}
         disabled={isLoading}
         onKeyDown={handleKeyDown}
         data-mantine-stop-propagation
@@ -217,6 +231,8 @@ export function NoteForm({
   onSubmit,
   onCancel,
   popoverZIndex,
+  persistent = false,
+  bodyId,
 }: NoteFormProps) {
   const schema = useMemo(() => buildSchema(mode), [mode]);
   const formRef = useRef<UseFormReturnType<NoteFormValues> | null>(null);
@@ -288,8 +304,14 @@ export function NoteForm({
             showCategory={showCategory}
             onCancel={requestCancel}
             popoverZIndex={popoverZIndex}
+            persistent={persistent}
+            bodyId={bodyId}
           />
-          <NoteFormFooter submitLabel={submitLabel} onCancel={requestCancel} />
+          <NoteFormFooter
+            submitLabel={submitLabel}
+            onCancel={requestCancel}
+            persistent={persistent}
+          />
         </Stack>
       </Paper>
     </FormWrapper>

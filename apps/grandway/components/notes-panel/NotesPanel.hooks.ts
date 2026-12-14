@@ -18,9 +18,10 @@ export function notesListKey(base: QueryKey, params: NotesListParams) {
 }
 
 /**
- * One request per (tab, ordering, page). `category` rides along on the result
- * so the panel can tell a placeholder carried over from the OTHER tab (kept
- * for its `counts`, which feed both badges) from this tab's own stale page.
+ * One request per (filter, ordering, page). `category` rides along on the
+ * result (`undefined` = every category) so the panel can tell a placeholder
+ * carried over from ANOTHER filter (kept for its `counts`, which feed the
+ * filter's badges) from this filter's own stale page.
  */
 export function useNotesList<TNote extends NotesPanelNote>(
   adapter: NotesAdapter<TNote>,

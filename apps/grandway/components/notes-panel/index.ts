@@ -12,6 +12,7 @@ export type {
   NoteCategory,
   NoteCounts,
   NoteCreatePayload,
+  NoteFilter,
   NoteFormValues,
   NoteOrdering,
   NotesAdapter,

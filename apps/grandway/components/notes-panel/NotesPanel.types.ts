@@ -46,9 +46,13 @@ export interface NotesPanelNote {
   updated_at: string;
 }
 
+/** The feed's filter: every note, or one category. */
+export type NoteFilter = "all" | NoteTabCategory;
+
 /** Params the panel passes to `adapter.list`. */
 export interface NotesListParams {
-  category: NoteTabCategory;
+  /** Omitted = every category (the "All" filter). */
+  category?: NoteTabCategory;
   ordering: NoteOrdering;
   /** 1-based. */
   page: number;
@@ -132,6 +136,8 @@ export interface NotesPanelProps<
   onWriteConflict?: (error: unknown) => void;
   /** z-index for the date-time picker's popover when hosted in a raised layer. */
   popoverZIndex?: number;
+  /** DOM id for the note box's textarea, so a host can focus it ("Add note"). */
+  composerId?: string;
 }
 
 /** Values of the composer / in-place editor form (FormWrapper). */
