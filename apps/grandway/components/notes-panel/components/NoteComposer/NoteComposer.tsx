@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import type { NoteFormValues } from "../../NotesPanel.types";
 import { NoteForm } from "../NoteForm";
@@ -25,6 +25,14 @@ export function NoteComposer({
 }: NoteComposerProps) {
   const [resetKey, setResetKey] = useState(0);
   const reset = () => setResetKey((key) => key + 1);
+  const fallbackId = useId();
+  const textareaId = bodyId ?? fallbackId;
+
+  // The first box must not take the cursor from the page; a box that replaces
+  // one just saved or cleared takes it back, so focus is never dropped.
+  useEffect(() => {
+    if (resetKey > 0) document.getElementById(textareaId)?.focus();
+  }, [resetKey, textareaId]);
 
   const handleSubmit = async (values: NoteFormValues) => {
     // A refused save rejects here, so the draft stays in the box.
@@ -40,7 +48,7 @@ export function NoteComposer({
       initialValues={{ body: "", noted_at: null, category: defaultCategory }}
       submitLabel="Add note"
       bodyLabel={bodyLabel}
-      bodyId={bodyId}
+      bodyId={textareaId}
       showCategory
       onSubmit={handleSubmit}
       onCancel={reset}

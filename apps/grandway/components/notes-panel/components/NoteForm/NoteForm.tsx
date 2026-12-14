@@ -173,7 +173,10 @@ function NoteFields({
         autoFocus={!persistent}
         disabled={isLoading}
         onKeyDown={handleKeyDown}
-        data-mantine-stop-propagation
+        // Mantine's drawers and modals close on Escape unless the target
+        // carries this flag. An empty always-open box leaves it off, so
+        // Escape still closes its host; any draft turns it on.
+        data-mantine-stop-propagation={!persistent || form.isDirty()}
         {...form.getInputProps("body")}
       />
       <Group gap="sm" align="flex-end" wrap="wrap" px="xs">
