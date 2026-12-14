@@ -20,6 +20,7 @@ export function ProfileTabs({
   defaultValue,
   value,
   onChange,
+  classNames,
 }: ProfileTabsProps) {
   // Controlled when the host owns the open tab (a workspace keeps it in the URL).
   const control =
@@ -28,7 +29,7 @@ export function ProfileTabs({
       : { defaultValue: defaultValue ?? tabs[0]?.value };
   return (
     <Tabs color="blue" {...control} keepMounted={false}>
-      <Tabs.List>
+      <Tabs.List className={classNames?.list}>
         {tabs.map((tab) => (
           <Tabs.Tab
             key={tab.value}
@@ -50,7 +51,12 @@ export function ProfileTabs({
 
       {/* Tab strip is flush; padding lives on the inner panel content. */}
       {tabs.map((tab) => (
-        <Tabs.Panel key={tab.value} value={tab.value} p="md">
+        <Tabs.Panel
+          key={tab.value}
+          value={tab.value}
+          p="md"
+          className={classNames?.panel}
+        >
           {tab.panel}
         </Tabs.Panel>
       ))}

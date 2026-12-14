@@ -13,6 +13,7 @@ import type {
   NoteFormValues,
   NotesListResult,
   NoteOrdering,
+  NoteFilter,
   NotesPanelNote,
   NoteTabCategory,
   NoteUpdatePayload,
@@ -29,6 +30,21 @@ export const NOTE_TABS: { value: NoteTabCategory; label: string }[] = [
   { value: "general", label: "General" },
   { value: "visit", label: "Visit" },
 ];
+
+/** The feed's filter, in display order: everything first, then each category. */
+export const NOTE_FILTERS: { value: NoteFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  ...NOTE_TABS,
+];
+
+/** How many notes a filter holds; "All" is every category the server counted. */
+export function noteFilterCount(
+  counts: NoteCounts,
+  filter: NoteFilter,
+): number {
+  if (filter !== "all") return counts[filter] ?? 0;
+  return Object.values(counts).reduce((sum, value) => sum + value, 0);
+}
 
 export const NOTE_ORDERING_OPTIONS: { value: NoteOrdering; label: string }[] = [
   { value: "-noted_at", label: "Newest first" },

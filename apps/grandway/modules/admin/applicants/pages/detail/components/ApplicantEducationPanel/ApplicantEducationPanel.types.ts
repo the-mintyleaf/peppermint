@@ -15,7 +15,3 @@ export interface EducationRowProps {
 export interface LanguageTestRowViewProps {
   test: ApplicantLanguageTest;
 }
-
-export interface CountBadgeProps {
-  count: number;
-}

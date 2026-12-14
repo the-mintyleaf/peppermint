@@ -17,7 +17,11 @@ import {
 import { ArchiveIcon } from "@phosphor-icons/react/dist/csr/Archive";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
 
-import { ProfileTabs, type ProfileTab } from "@/components/profile";
+import {
+  ProfileCard,
+  ProfileTabs,
+  type ProfileTab,
+} from "@/components/profile";
 import { RequireLeadAccess } from "@/components/RequireLeadAccess";
 import { useCapabilities } from "@/config/access";
 import type { WorkspaceTab } from "@/lib/applicantLinks";
@@ -25,6 +29,7 @@ import { getApiError } from "@/lib/authErrorMessages";
 import { useJourneyList } from "@/modules/admin/applicant-journeys/applicantJourneys.hooks";
 import { applicantJourneysListParams } from "@/modules/admin/applicant-journeys/applicantJourneys.params";
 import { useApplicantOffers } from "@/modules/admin/offers/offers.hooks";
+import { ReminderFormModal } from "@/modules/admin/reminders/form/ReminderFormModal";
 import { useApplicantFiles } from "@/modules/admin/uploaded-files/uploadedFiles.hooks";
 import type {
   ApplicantFilesResult,
@@ -35,7 +40,6 @@ import { useApplicantDetail } from "../../applicants.hooks";
 import { applicantDisplayName } from "../../applicants.labels";
 import { useApplicantLifecycleActions } from "../../applicants.lifecycle";
 import type { ApplicantDetail as ApplicantDetailRecord } from "../../applicants.types";
-import { ApplicantStatusSwitch } from "../list/components/ApplicantStatusSwitch";
 import {
   useWorkspaceFileOwners,
   useWorkspaceUrlState,
@@ -52,11 +56,11 @@ import {
   ApplicantAttentionList,
   NextActionButton,
 } from "./components/ApplicantAttentionList";
-import { ApplicantAssigneeControl } from "./components/ApplicantAssigneeControl";
 import { FilesTab } from "./components/FilesTab";
 import { JourneysTab, NewJourneyModal } from "./components/JourneysTab";
 import { OverviewTab } from "./components/OverviewTab";
 import { WorkspaceHeader } from "./components/WorkspaceHeader";
+import classes from "./ApplicantDetail.module.css";
 
 /**
  * The page-level anchor for an archived ("deleted") file: says plainly that
@@ -108,6 +112,7 @@ function getWorkspaceTabs(
   files: { owners: FileOwnerRef[]; result: ApplicantFilesResult },
   canReadDocuments: boolean,
   journeyCount: number | undefined,
+  notes: { focus: boolean; onFocused: () => void },
 ): ProfileTab[] {
   return [
     {
@@ -127,13 +132,15 @@ function getWorkspaceTabs(
       label: "Journeys",
       count: journeyCount || undefined,
       panel: (
-        <JourneysTab
-          applicant={applicant}
-          journeyId={url.journeyId}
-          section={url.section}
-          offerId={url.offerId}
-          onChange={url.set}
-        />
+        <ProfileCard>
+          <JourneysTab
+            applicant={applicant}
+            journeyId={url.journeyId}
+            section={url.section}
+            offerId={url.offerId}
+            onChange={url.set}
+          />
+        </ProfileCard>
       ),
     },
     {
@@ -154,7 +161,8 @@ function getWorkspaceTabs(
         <ActivityTab
           applicant={applicant}
           view={url.view}
-          onViewChange={(view) => url.set({ view })}
+          focusComposer={notes.focus}
+          onComposerFocused={notes.onFocused}
         />
       ),
     },
@@ -168,7 +176,11 @@ function getWorkspaceTabs(
  */
 function ApplicantWorkspace({ applicant }: ApplicantWorkspaceProps) {
   const url = useWorkspaceUrlState();
-  const { documents: canReadDocuments, fileReview } = useCapabilities();
+  const {
+    documents: canReadDocuments,
+    fileReview,
+    reminders: canAddReminders,
+  } = useCapabilities();
   const { canRestore } = useApplicantLifecycleActions(applicant);
   const journeys = useJourneyList(applicantJourneysListParams(applicant.id));
   const offers = useApplicantOffers(applicant.id);
@@ -179,8 +191,11 @@ function ApplicantWorkspace({ applicant }: ApplicantWorkspaceProps) {
   const files = useApplicantFiles(fanOut ? owners : []);
   const next = useApplicantNextActions(applicant, files);
   const [creatingJourney, setCreatingJourney] = useState(false);
+  const [addingReminder, setAddingReminder] = useState(false);
   const [scrollToFollowUps, setScrollToFollowUps] = useState(false);
   const clearScroll = useCallback(() => setScrollToFollowUps(false), []);
+  const [focusNoteBox, setFocusNoteBox] = useState(false);
+  const clearNoteFocus = useCallback(() => setFocusNoteBox(false), []);
   const displayName = applicantDisplayName(applicant);
   const archived = applicant.status === "archived";
 
@@ -213,7 +228,14 @@ function ApplicantWorkspace({ applicant }: ApplicantWorkspaceProps) {
     { owners, result: files },
     canReadDocuments,
     journeys.data?.meta.total,
+    { focus: focusNoteBox, onFocused: clearNoteFocus },
   );
+
+  const addNote = () => {
+    if (url.tab !== "activity") url.set({ tab: "activity" });
+    // The Notes & activity tab focuses the note box once it has rendered.
+    setFocusNoteBox(true);
+  };
 
   return (
     <>
@@ -222,35 +244,51 @@ function ApplicantWorkspace({ applicant }: ApplicantWorkspaceProps) {
           { label: "Applicants", href: "/admin/applicants" },
           { label: displayName, href: `/admin/applicants/${applicant.id}` },
         ]}
-        right={
-          <Group gap="xs" wrap="nowrap">
-            {/* Assignee (routing), then status. Both self-gate to plain facts
-                for a reader. */}
-            <ApplicantAssigneeControl applicant={applicant} />
-            <ApplicantStatusSwitch applicant={applicant} fullWidth={false} />
-          </Group>
-        }
       />
 
       {/* ModalPaper is fixed-height with `overflow: hidden`; scroll vertically
-          so a tall tab is fully reachable (the Overview sidebar sticks within
-          this scroll container). */}
-      <ModalPaper withBorder style={{ overflowY: "auto" }}>
-        {applicant.status === "archived" ? (
-          <ArchivedBanner applicant={applicant} />
+          so a tall tab is fully reachable (the tab strip sticks within this
+          scroll container). */}
+      <ModalPaper
+        withBorder
+        className={classes.page}
+        style={{ overflowY: "auto" }}
+      >
+        {archived ? (
+          <Box className={classes.header}>
+            <ArchivedBanner applicant={applicant} />
+          </Box>
         ) : null}
         <WorkspaceHeader
           applicant={applicant}
+          className={classes.header}
           nextAction={
             <NextActionButton next={next} archived={archived} onSelect={act} />
           }
+          // Notes are read-only while archived; follow-ups and journeys stay
+          // open on an archived file, as their own panels allow.
+          onAddNote={archived ? undefined : addNote}
+          onAddFollowUp={
+            canAddReminders ? () => setAddingReminder(true) : undefined
+          }
+          onNewJourney={() => setCreatingJourney(true)}
         />
         <ProfileTabs
           tabs={tabs}
           value={url.tab}
           onChange={(tab) => url.set({ tab: tab as WorkspaceTab })}
+          classNames={{ list: classes.tabList }}
         />
       </ModalPaper>
+      {/* Mounted only while open: the form engine reads its initial values
+          once at mount. */}
+      {addingReminder ? (
+        <ReminderFormModal
+          opened
+          onClose={() => setAddingReminder(false)}
+          owner={{ applicant: applicant.id }}
+        />
+      ) : null}
       <NewJourneyModal
         applicantId={applicant.id}
         opened={creatingJourney}

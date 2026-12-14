@@ -22,7 +22,7 @@ import type { ComponentType } from "react";
 import {
   ProfileList,
   ProfileListRow,
-  ProfilePanelHeader,
+  ProfileSectionCard,
 } from "@/components/profile";
 
 import type { NextActionKind } from "../../ApplicantDetail.types";
@@ -59,12 +59,11 @@ export function ApplicantAttentionList({
 }: ApplicantAttentionListProps) {
   const itemCount = next.actions.reduce((sum, a) => sum + (a.count ?? 1), 0);
   return (
-    <Stack gap="sm">
-      <ProfilePanelHeader
-        title="Needs attention"
-        description="What this applicant is waiting on, most urgent first"
-        count={itemCount || undefined}
-      />
+    <ProfileSectionCard
+      title="Needs attention"
+      description="What this applicant is waiting on, most urgent first"
+      count={itemCount || undefined}
+    >
       {archived ? (
         <Text size="sm" c="dimmed">
           Archived, so nothing is tracked here until the applicant is restored
@@ -141,7 +140,7 @@ export function ApplicantAttentionList({
           </Anchor>
         </Group>
       ) : null}
-    </Stack>
+    </ProfileSectionCard>
   );
 }
 

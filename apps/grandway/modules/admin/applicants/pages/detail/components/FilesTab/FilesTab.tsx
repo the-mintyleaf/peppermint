@@ -14,9 +14,10 @@ import {
 } from "@peppermint/ui";
 
 import {
+  ProfileCard,
   ProfileList,
   ProfileListRow,
-  ProfilePanelHeader,
+  ProfileSectionCard,
 } from "@/components/profile";
 import { useCapabilities } from "@/config/access";
 import { ApplicantDocumentsPanel } from "@/modules/admin/documents/components/ApplicantDocumentsPanel";
@@ -59,43 +60,47 @@ export function FilesTab({ applicant, owners, files }: FilesTabProps) {
   }));
 
   return (
-    <Stack gap="xl">
+    <Stack gap="md">
       {caps.fileReview ? <ReviewStrip files={files} /> : null}
-      <Stack gap="sm">
-        <Group gap="sm" wrap="wrap">
-          <Text size="xs" fw={600} c="dimmed">
-            Files for
-          </Text>
-          {owners.length <= SEGMENTED_MAX &&
-          !owners.some((o) => o.key.startsWith("offer:")) ? (
-            <SegmentedControl
-              size="xs"
-              value={selected?.key}
-              onChange={setOwnerKey}
-              data={options}
-              aria-label="Whose files"
-            />
-          ) : (
-            <Select
-              size="xs"
-              value={selected?.key}
-              onChange={(value) => value && setOwnerKey(value)}
-              data={options}
-              allowDeselect={false}
-              aria-label="Whose files"
-              w={{ base: "100%", sm: 380 }}
-            />
-          )}
-        </Group>
-        {selected ? (
-          <FilesPanel key={selected.key} scope={selected.scope} />
-        ) : null}
-      </Stack>
+      <ProfileCard>
+        <Stack gap="sm">
+          <Group gap="sm" wrap="wrap">
+            <Text size="xs" fw={600} c="dimmed">
+              Files for
+            </Text>
+            {owners.length <= SEGMENTED_MAX &&
+            !owners.some((o) => o.key.startsWith("offer:")) ? (
+              <SegmentedControl
+                size="xs"
+                value={selected?.key}
+                onChange={setOwnerKey}
+                data={options}
+                aria-label="Whose files"
+              />
+            ) : (
+              <Select
+                size="xs"
+                value={selected?.key}
+                onChange={(value) => value && setOwnerKey(value)}
+                data={options}
+                allowDeselect={false}
+                aria-label="Whose files"
+                w={{ base: "100%", sm: 380 }}
+              />
+            )}
+          </Group>
+          {selected ? (
+            <FilesPanel key={selected.key} scope={selected.scope} />
+          ) : null}
+        </Stack>
+      </ProfileCard>
       {caps.documents ? (
-        <ApplicantDocumentsPanel
-          applicantId={applicant.id}
-          applicantName={applicantDisplayName(applicant)}
-        />
+        <ProfileCard>
+          <ApplicantDocumentsPanel
+            applicantId={applicant.id}
+            applicantName={applicantDisplayName(applicant)}
+          />
+        </ProfileCard>
       ) : null}
     </Stack>
   );
@@ -109,12 +114,11 @@ function ReviewStrip({ files }: ReviewStripProps) {
   if (files.pending.length === 0 && !failed) return null;
 
   return (
-    <Stack gap="sm">
-      <ProfilePanelHeader
-        title="Waiting for review"
-        description="Uploaded files nobody has verified yet"
-        count={files.pending.length || undefined}
-      />
+    <ProfileSectionCard
+      title="Waiting for review"
+      description="Uploaded files nobody has verified yet"
+      count={files.pending.length || undefined}
+    >
       {files.pending.length > 0 ? (
         <ProfileList>
           {files.pending.map((file) => (
@@ -165,6 +169,6 @@ function ReviewStrip({ files }: ReviewStripProps) {
           onClose={() => setVerifying(null)}
         />
       ) : null}
-    </Stack>
+    </ProfileSectionCard>
   );
 }

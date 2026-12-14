@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Center, Loader, Stack, Text } from "@peppermint/ui";
+import { Center, Loader, Text } from "@peppermint/ui";
 import { AddressBookIcon } from "@phosphor-icons/react/dist/csr/AddressBook";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowsClockwise";
@@ -15,7 +15,7 @@ import { PlusCircleIcon } from "@phosphor-icons/react/dist/csr/PlusCircle";
 import { UserCirclePlusIcon } from "@phosphor-icons/react/dist/csr/UserCirclePlus";
 import { UserMinusIcon } from "@phosphor-icons/react/dist/csr/UserMinus";
 import { UsersThreeIcon } from "@phosphor-icons/react/dist/csr/UsersThree";
-import { HistoryTable, ProfilePanelHeader } from "@/components/profile";
+import { HistoryTimeline, ProfileSectionCard } from "@/components/profile";
 import { QueryErrorState } from "@/components/QueryErrorState";
 import { useApplicantHistory } from "../../../applicants.hooks";
 import type { HistoryEntry } from "../../../applicants.types";
@@ -107,16 +107,22 @@ function withoutAssigneeIds(entry: HistoryEntry): HistoryEntry {
   };
 }
 
+/** How many entries the card shows before "Show all". */
+const INITIAL_ENTRIES = 10;
+
 /**
- * Read-only, server-written, backed by the central audit log — the same table
- * as every other profile (`HistoryTable`). Nested-collection events
- * carry only a **count** in `metadata`, never the replaced values — this is not
- * a diff viewer (`docs/backend/applicants/INTEGRATION.md` §4).
+ * What happened to the record, newest first, as the Activity card. Read-only,
+ * server-written, backed by the central audit log. Nested-collection events
+ * carry only a **count** in `metadata`, never the replaced values, so this is
+ * not a diff viewer (`docs/backend/applicants/INTEGRATION.md` §4).
  */
 export function ApplicantHistoryPanel({
   applicantId,
+  id,
 }: {
   applicantId: string;
+  /** Anchor id, so `?view=history` can scroll here. */
+  id?: string;
 }) {
   const { data, isLoading, isError, isRefetching, refetch } =
     useApplicantHistory(applicantId);
@@ -124,37 +130,37 @@ export function ApplicantHistoryPanel({
   const truncated = (data?.meta.total ?? 0) > entries.length;
 
   return (
-    <Stack gap="md">
-      <ProfilePanelHeader
-        title="History"
-        description="Recorded automatically — read only"
-      />
-
+    <ProfileSectionCard
+      id={id}
+      title="Activity"
+      description="Recorded automatically, read only"
+    >
       {isLoading ? (
         <Center py="xl">
-          <Loader size="sm" />
+          <Loader size="sm" aria-label="Loading activity" />
         </Center>
       ) : isError ? (
         <QueryErrorState
-          message="Couldn't load history."
+          message="Couldn't load the activity."
           onRetry={() => refetch()}
           isRetrying={isRefetching}
         />
       ) : entries.length === 0 ? (
         <Text size="xs" c="dimmed">
-          No history yet.
+          Nothing recorded yet.
         </Text>
       ) : (
-        <HistoryTable
+        <HistoryTimeline
           entries={entries}
           iconFor={(action) => ICONS[action]}
+          initialCount={INITIAL_ENTRIES}
           truncatedNote={
             truncated
-              ? `Showing the ${entries.length} most recent entries.`
+              ? `These are the ${entries.length} most recent entries.`
               : undefined
           }
         />
       )}
-    </Stack>
+    </ProfileSectionCard>
   );
 }

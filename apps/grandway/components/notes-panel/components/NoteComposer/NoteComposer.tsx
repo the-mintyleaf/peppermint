@@ -1,65 +1,57 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Button } from "@peppermint/ui";
-import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
+import { useEffect, useId, useState } from "react";
 
-import { noteCategoryLabel } from "../../NotesPanel.utils";
 import type { NoteFormValues } from "../../NotesPanel.types";
 import { NoteForm } from "../NoteForm";
 import type { NoteComposerProps } from "./NoteComposer.types";
 
 /**
- * Collapsed to one "Add … note" button until clicked, so the composer only
- * takes space when someone means to write. It lives outside the tab panels:
- * a half-written draft survives a tab switch, and the note is filed under
- * whichever tab is active when it is saved — the button label says which.
+ * The note box at the top of the feed, always open: writing a note is the
+ * most frequent thing done here, so it costs no click to start. The category
+ * is picked in the box itself, so what is being written never depends on
+ * which filter the feed happens to be on.
+ *
+ * The form reads its initial values once, so a saved or cleared note remounts
+ * it (the key) to get an empty box back. It lives outside the feed, so a
+ * half-written draft survives a filter or page change.
  */
 export function NoteComposer({
-  category,
+  defaultCategory,
   bodyLabel,
+  bodyId,
   onCreate,
   popoverZIndex,
 }: NoteComposerProps) {
-  const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const actionLabel = `Add ${noteCategoryLabel(category).toLowerCase()} note`;
+  const [resetKey, setResetKey] = useState(0);
+  const reset = () => setResetKey((key) => key + 1);
+  const fallbackId = useId();
+  const textareaId = bodyId ?? fallbackId;
 
-  const collapse = () => {
-    setOpen(false);
-    // Return focus to the trigger, not the void the textarea left behind.
-    requestAnimationFrame(() => triggerRef.current?.focus());
-  };
+  // The first box must not take the cursor from the page; a box that replaces
+  // one just saved or cleared takes it back, so focus is never dropped.
+  useEffect(() => {
+    if (resetKey > 0) document.getElementById(textareaId)?.focus();
+  }, [resetKey, textareaId]);
 
   const handleSubmit = async (values: NoteFormValues) => {
+    // A refused save rejects here, so the draft stays in the box.
     await onCreate(values);
-    collapse();
+    reset();
   };
-
-  if (!open) {
-    return (
-      <Button
-        ref={triggerRef}
-        variant="light"
-        size="xs"
-        leftSection={<PlusIcon size={14} aria-hidden />}
-        onClick={() => setOpen(true)}
-        style={{ alignSelf: "flex-start" }}
-      >
-        {actionLabel}
-      </Button>
-    );
-  }
 
   return (
     <NoteForm
+      key={resetKey}
       mode="create"
-      initialValues={{ body: "", noted_at: null, category }}
-      submitLabel={actionLabel}
+      persistent
+      initialValues={{ body: "", noted_at: null, category: defaultCategory }}
+      submitLabel="Add note"
       bodyLabel={bodyLabel}
-      showCategory={false}
+      bodyId={textareaId}
+      showCategory
       onSubmit={handleSubmit}
-      onCancel={collapse}
+      onCancel={reset}
       popoverZIndex={popoverZIndex}
     />
   );

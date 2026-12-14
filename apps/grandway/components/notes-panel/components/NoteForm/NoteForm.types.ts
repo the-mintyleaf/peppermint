@@ -14,7 +14,7 @@ export interface NoteFormProps {
   submitLabel: string;
   /** Accessible name of the body textarea, e.g. "Write a note about this lead". */
   bodyLabel: string;
-  /** Shows the General/Visit control (edit only — the composer follows the tab). */
+  /** Shows the General/Visit control. */
   showCategory: boolean;
   /**
    * Performs the write. Resolve on success; reject with the API error — the
@@ -23,6 +23,14 @@ export interface NoteFormProps {
   onSubmit: (values: NoteFormValues) => Promise<void>;
   onCancel: () => void;
   popoverZIndex?: number;
+  /**
+   * The always-open note box, as opposed to a form opened on purpose: it does
+   * not take focus on mount, an empty box lets Escape through to its host, and
+   * its second button reads "Clear" (off until something is typed).
+   */
+  persistent?: boolean;
+  /** DOM id for the body textarea, so a host can focus it. */
+  bodyId?: string;
 }
 
 export interface NoteFieldsProps {
@@ -31,9 +39,12 @@ export interface NoteFieldsProps {
   showCategory: boolean;
   onCancel: () => void;
   popoverZIndex?: number;
+  persistent: boolean;
+  bodyId?: string;
 }
 
 export interface NoteFormFooterProps {
   submitLabel: string;
   onCancel: () => void;
+  persistent: boolean;
 }

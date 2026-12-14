@@ -17,4 +17,10 @@ export interface ProfileTabsProps {
   value?: string;
   /** Called with the tab the user picked; pair it with `value`. */
   onChange?: (value: string) => void;
+  /**
+   * Class hooks for a host that frames the strip and the panels differently
+   * (a profile page keeps the strip on the header surface and lets the panels
+   * sit on a tinted page).
+   */
+  classNames?: { list?: string; panel?: string };
 }

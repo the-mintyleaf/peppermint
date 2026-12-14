@@ -36,7 +36,8 @@ MultiPageModule — `pages/{list,new,detail,edit}`.
   the detail page's archived banner.
 - `form/ApplicantForm.tsx` (+ `.schemas.ts`, `.utils.ts`, `.types.ts`, `.hooks.ts`,
   `education.utils.ts`) — short create (step 1) / 5-step edit form.
-- `pages/detail/ApplicantDetail.tsx` — the **applicant workspace** (header + 4 tabs).
+- `pages/detail/ApplicantDetail.tsx` — the **applicant profile / workspace** (profile
+  header + 4 tabs of cards on a tinted page, `ApplicantDetail.module.css`).
   `ApplicantDetail.hooks.ts` = URL state + file owners; `ApplicantDetail.nextActions.ts`
   = next-action rules.
 - `@/lib/applicantLinks.ts` (app lib, not this module) — `applicantWorkspaceHref` /
@@ -60,14 +61,18 @@ MultiPageModule — `pages/{list,new,detail,edit}`.
 | List columns / assignee filter    | `pages/list/applicants.columns.tsx`, `pages/list/ApplicantsList.tsx`                              |
 | List-row follow-ups drawer        | `pages/list/components/OpenRemindersButton/` (+ `.hooks.ts`)                                      |
 | List-row "Journey" drawer         | `pages/list/components/OpenJourneysButton/` → applicant-journeys `_shared/ApplicantJourneyDrawer` |
-| Workspace tabs / header levers    | `pages/detail/ApplicantDetail.tsx` (`getWorkspaceTabs`), `components/WorkspaceHeader/`            |
+| Workspace tabs                    | `pages/detail/ApplicantDetail.tsx` (`getWorkspaceTabs`)                                           |
+| Profile header / quick actions    | `pages/detail/components/WorkspaceHeader/` (handlers wired in `ApplicantDetail.tsx`)              |
+| Overview fact cards               | `pages/detail/components/ApplicantFactCards/` (personal, contact, identity documents, record)     |
+| Family / emergency contact cards  | `pages/detail/components/ApplicantPeopleCards/`                                                   |
+| Education / language test cards   | `pages/detail/components/ApplicantEducationPanel/`                                                |
 | URL keys (`?tab/journey/…`)       | `pages/detail/ApplicantDetail.hooks.ts` (`useWorkspaceUrlState`), `@/lib/applicantLinks`          |
 | Next-action rules / order         | `pages/detail/ApplicantDetail.nextActions.ts` (`deriveNextActions`)                               |
 | Needs-attention list / top button | `pages/detail/components/ApplicantAttentionList/`                                                 |
-| Overview (follow-ups, photo)      | `pages/detail/components/OverviewTab/`                                                            |
+| Overview grid (follow-ups, photo) | `pages/detail/components/OverviewTab/`                                                            |
 | Journey rail / pane / modals      | `pages/detail/components/JourneysTab/` (`components/{JourneyRail,JourneyPane,JourneyModals}/`)    |
 | Files tab (owner switch, review)  | `pages/detail/components/FilesTab/`, owners in `ApplicantDetail.hooks.ts`                         |
-| Notes / Alerts / History views    | `pages/detail/components/ActivityTab/`                                                            |
+| Notes / Activity / Alerts cards   | `pages/detail/components/ActivityTab/` (+ `ApplicantNotesPanel/`, `ApplicantHistoryPanel.tsx`)    |
 
 ## Form (short create, 5-step edit)
 
@@ -105,14 +110,20 @@ true })`, waits for `isFetchedAfterMount`): the form freezes `initial` and lists
 
 ## Detail page = the applicant workspace
 
-- `ModuleHeader` right: `ApplicantAssigneeControl` · `ApplicantStatusSwitch`.
-  Archived → `ArchivedBanner` (Restore for Admins).
-- `WorkspaceHeader` (above every tab): photo, name, primary phone · email, "From a
-  lead" link; then `NextActionButton` (the most urgent action), **Open documents**
-  (`caps.documents`) and **Edit applicant** (`caps.applicantEdit`).
-- Tabs (`ProfileTabs` in controlled mode, `value`/`onChange`):
-  **Overview** · **Journeys** (count) · **Files & documents** (just "Files" without
-  `caps.documents`) · **Notes & activity**.
+- `ModuleHeader` is the breadcrumb only. Archived → `ArchivedBanner` (Restore for Admins).
+- `WorkspaceHeader` (the profile header, above every tab): 72px photo, name,
+  `ApplicantStatusSwitch`, phone and email as `tel:`/`mailto:` links with copy buttons,
+  `ApplicantAssigneeControl`, added date, "From a lead" link. Right: **Open documents**
+  (`caps.documents`), **Edit applicant** (`caps.applicantEdit`), ⋯ menu (Archive /
+  Restore, from `useApplicantLifecycleActions`). Quick actions row: `NextActionButton`
+  (the one filled button), **Add note** (opens Notes & activity and focuses the note
+  box; hidden while archived), **Add follow-up** (`ReminderFormModal`, `caps.reminders`),
+  **New journey** (`NewJourneyModal`).
+- Tabs (`ProfileTabs` in controlled mode; the strip is sticky and shares the header
+  surface, the panels sit on the tinted page): **Overview** · **Journeys** (count) ·
+  **Files & documents** (just "Files" without `caps.documents`) · **Notes & activity**.
+- Every block in a tab is a card: `ProfileSectionCard` (titled) or `ProfileCard`
+  (wrapping a shared panel that brings its own `ProfilePanelHeader`).
 
 **URL state** — `useWorkspaceUrlState()`: `?tab` (`overview` default, omitted) ·
 `journey` · `section` (`worklist|offers|files|history`) · `offer` · `view`
@@ -129,12 +140,12 @@ loading or failed (`null`) contributes nothing — failures are named
 the same cache keys the tabs do. Targets: `link` (URL state) · `follow-ups` (Overview,
 scrolls to `FOLLOW_UPS_ANCHOR`) · `new-journey` (opens `NewJourneyModal` → `AddJourneyForm`).
 
-| Tab           | What it holds                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OverviewTab` | `ProfileLayout` (cancels the tab panel padding): sidebar with `hideIdentity` (the header shows photo + name; Identity, Identity numbers, Contact, Address, Record) + photo control for Admin (`ApplicantPhotoField mode="immediate"`, not while archived). Main: `ApplicantAttentionList` → follow-ups (`RecordRemindersPanel`, `caps.reminders`) → Passport & Family → Education & Tests         |
-| `JourneysTab` | `JourneyRail` (open first, ended below a divider, search from 7) + `JourneyPane` (stage switch, Record offer, folded `JourneySummary` ("Journey details", opens to every fact) with Edit, lifecycle note, section switch Checklist/Offers/Files/History) + `JourneyModals` (`NewJourneyModal` = guided `AddJourneyForm`, `EditJourneyModal`) + offers' `RecordOfferDrawer` / `JourneyOffersPanel` |
-| `FilesTab`    | Admin review strip (pending files across owners, Verify) · owner switch (segmented for ≤3 owners and no offers, else select; labels carry institution/intake or program) → one `FilesPanel` · `ApplicantDocumentsPanel` (`caps.documents`)                                                                                                                                                        |
-| `ActivityTab` | Segmented `view`: Notes (`ApplicantNotesPanel`) / Alerts (`ApplicantAlertsPanel`) / History (`ApplicantHistoryPanel`)                                                                                                                                                                                                                                                                             |
+| Tab           | What it holds                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OverviewTab` | 8/4 card grid (stacks below `lg`). Wide column: `ApplicantAttentionList` → follow-ups (`RecordRemindersPanel`, `caps.reminders`) → Education, Language tests, Family members, Emergency contacts (2-up). Narrow column: Personal details (+ photo control for Admin: `ApplicantPhotoField mode="immediate"`, not while archived), Contact, Identity documents (passport + citizenship / national ID), Record |
+| `JourneysTab` | `JourneyRail` (open first, ended below a divider, search from 7) + `JourneyPane` (stage switch, Record offer, folded `JourneySummary` ("Journey details", opens to every fact) with Edit, lifecycle note, section switch Checklist/Offers/Files/History) + `JourneyModals` (`NewJourneyModal` = guided `AddJourneyForm`, `EditJourneyModal`) + offers' `RecordOfferDrawer` / `JourneyOffersPanel`            |
+| `FilesTab`    | Admin review strip (pending files across owners, Verify) · owner switch (segmented for ≤3 owners and no offers, else select; labels carry institution/intake or program) → one `FilesPanel` · `ApplicantDocumentsPanel` (`caps.documents`)                                                                                                                                                                   |
+| `ActivityTab` | 7/5 card grid, everything visible at once: Notes (`ApplicantNotesPanel` → shared `NotesPanel`: always-open note box, All/General/Visit filter, feed) beside Activity (`ApplicantHistoryPanel` → `HistoryTimeline`, first 10 then "Show all") and alerts (`ApplicantAlertsPanel`). `?view=alerts\|history` scrolls to that card                                                                               |
 
 - **Journey pick**: `?journey=` else the most recently updated open journey. One outside
   the loaded page is fetched by id; **one belonging to another applicant
@@ -177,6 +188,8 @@ Admin picker list (every page of `/auth/users/`, active only; invalidated on
 - Do not hand-build `/admin/applicants/<id>?tab=…` URLs — link into the workspace only
   through `applicantWorkspaceHref` / `journeyWorkspaceHref` (`@/lib/applicantLinks`).
 - Do not add a Reminders tab back — follow-ups live on Overview (and the list drawer).
+- Do not put the Notes / Alerts / History switch back, or a second filled button in the
+  header: the next action is the page's one filled button, quick actions are `light`.
 - Do not add a tab or URL value in one place only: the types live in
   `@/lib/applicantLinks`, the allow-lists (`TABS`/`SECTIONS`/`VIEWS`) in
   `ApplicantDetail.hooks.ts`.

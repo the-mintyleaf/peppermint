@@ -1,0 +1,22 @@
+/* A tinted page so the white cards read as cards (same as the dashboard). */
+.page {
+  background-color: var(--mantine-color-gray-0);
+}
+
+:global([data-mantine-color-scheme="dark"]) .page {
+  background-color: var(--mantine-color-dark-8);
+}
+
+/* The header and the tab strip share one surface: the strip is the header's
+   own navigation, and it stays in reach while a long tab scrolls. */
+.header,
+.tabList {
+  background-color: var(--mantine-color-body);
+}
+
+.tabList {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-inline: var(--mantine-spacing-md);
+}
