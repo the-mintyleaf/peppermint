@@ -35,7 +35,8 @@ applicants. Contract: `docs/backend/lead-management/INTEGRATION.md` (v1.5.0,
 ## Shared components used (do not re-implement)
 
 - `@/components/notes-panel` → `NotesPanel` via `useLeadNotesAdapter(leadId)`.
-  General/Visit tabs, `meta.counts` badges, backdated `noted_at`, edit/delete
+  Always-open note box (category picked in the box), All/General/Visit
+  filter with `meta.counts` badges, backdated `noted_at`, edit/delete
   for author or Admin. `readOnlyReason` set for deleted and ever-converted
   leads; a 409 calls `useRefreshLead`. History key invalidated on note writes.
 - `@/components/notes-panel` → `NoteForm` + `toApiNotedAt` in
