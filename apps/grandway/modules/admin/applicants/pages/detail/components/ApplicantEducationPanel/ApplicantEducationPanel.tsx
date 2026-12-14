@@ -5,12 +5,10 @@ import { languageTestTypeLabel } from "@/components/academic";
 import {
   ProfileList,
   ProfileListRow,
-  ProfilePanelHeader,
-  ProfileSection,
+  ProfileSectionCard,
 } from "@/components/profile";
 import type {
   ApplicantEducationPanelProps,
-  CountBadgeProps,
   EducationRowProps,
   LanguageTestRowViewProps,
 } from "./ApplicantEducationPanel.types";
@@ -98,66 +96,58 @@ function LanguageTestRowView({ test }: LanguageTestRowViewProps) {
   );
 }
 
-function CountBadge({ count }: CountBadgeProps) {
-  return count ? (
-    <Badge size="xs" variant="light" circle>
-      {count}
-    </Badge>
-  ) : null;
-}
-
 /**
- * The applicant's academic record: education (newest completion first, as
- * the server orders it — ongoing study leads) and language-test results.
- * Read-only here; both are edited as whole lists in the form's
- * "Education & tests" step. "From lead" marks records carried over at
- * conversion — the mark disappears once the list is re-saved (the backend
+ * The applicant's education, newest completion first as the server orders it
+ * (ongoing study leads). Read-only here; the list is edited whole in the
+ * form's "Education & tests" step. "From lead" marks records carried over at
+ * conversion; the mark disappears once the list is re-saved (the backend
  * replaces the rows), which the form warns about.
  */
-export function ApplicantEducationPanel({
+export function ApplicantEducationCard({
   applicant,
 }: ApplicantEducationPanelProps) {
-  const { educations, language_tests: tests } = applicant;
+  const { educations } = applicant;
   return (
-    <Stack gap="lg">
-      <ProfilePanelHeader
-        title="Education & Tests"
-        description="Qualifications and language-test results"
-      />
+    <ProfileSectionCard
+      title="Education"
+      count={educations.length || undefined}
+    >
+      {educations.length === 0 ? (
+        <Text size="xs" c="dimmed">
+          No education on file.
+        </Text>
+      ) : (
+        <ProfileList>
+          {educations.map((education) => (
+            <EducationRow key={education.id} education={education} />
+          ))}
+        </ProfileList>
+      )}
+    </ProfileSectionCard>
+  );
+}
 
-      <ProfileSection
-        title="Education"
-        action={<CountBadge count={educations.length} />}
-      >
-        {educations.length === 0 ? (
-          <Text size="xs" c="dimmed">
-            No education on file.
-          </Text>
-        ) : (
-          <ProfileList>
-            {educations.map((education) => (
-              <EducationRow key={education.id} education={education} />
-            ))}
-          </ProfileList>
-        )}
-      </ProfileSection>
-
-      <ProfileSection
-        title="Language tests"
-        action={<CountBadge count={tests.length} />}
-      >
-        {tests.length === 0 ? (
-          <Text size="xs" c="dimmed">
-            No language tests on file.
-          </Text>
-        ) : (
-          <ProfileList>
-            {tests.map((test) => (
-              <LanguageTestRowView key={test.id} test={test} />
-            ))}
-          </ProfileList>
-        )}
-      </ProfileSection>
-    </Stack>
+/** Language-test results, with an expired result said in words. */
+export function ApplicantLanguageTestsCard({
+  applicant,
+}: ApplicantEducationPanelProps) {
+  const tests = applicant.language_tests;
+  return (
+    <ProfileSectionCard
+      title="Language tests"
+      count={tests.length || undefined}
+    >
+      {tests.length === 0 ? (
+        <Text size="xs" c="dimmed">
+          No language tests on file.
+        </Text>
+      ) : (
+        <ProfileList>
+          {tests.map((test) => (
+            <LanguageTestRowView key={test.id} test={test} />
+          ))}
+        </ProfileList>
+      )}
+    </ProfileSectionCard>
   );
 }

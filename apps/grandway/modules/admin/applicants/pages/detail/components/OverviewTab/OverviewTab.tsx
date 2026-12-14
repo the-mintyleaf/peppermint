@@ -1,31 +1,43 @@
 "use client";
 
 import { useEffect } from "react";
-import { Box, Stack } from "@peppermint/ui";
+import { Box, Grid, SimpleGrid, Stack } from "@peppermint/ui";
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-import { ProfileLayout, ProfileSidebar } from "@/components/profile";
+import { ProfileCard } from "@/components/profile";
 import { useCapabilities } from "@/config/access";
 import { RecordRemindersPanel } from "@/modules/admin/reminders/_shared/RecordRemindersPanel";
 
 import { applicantDisplayName } from "../../../../applicants.labels";
 import { ApplicantPhotoField } from "../../../../photograph";
-import { ApplicantEducationPanel } from "../ApplicantEducationPanel";
-import { ApplicantOverviewPanel } from "../ApplicantOverviewPanel";
-import { ApplicantPassportFamilyPanel } from "../ApplicantPassportFamilyPanel";
+import {
+  ApplicantEducationCard,
+  ApplicantLanguageTestsCard,
+} from "../ApplicantEducationPanel";
+import {
+  ApplicantContactCard,
+  ApplicantIdentityCard,
+  ApplicantPersonalCard,
+  ApplicantRecordCard,
+} from "../ApplicantFactCards";
+import {
+  ApplicantEmergencyContactsCard,
+  ApplicantFamilyCard,
+} from "../ApplicantPeopleCards";
 import type { OverviewTabProps } from "./OverviewTab.types";
 
 /** The follow-ups block's id, so a "Follow up" next action can scroll to it. */
 export const FOLLOW_UPS_ANCHOR = "follow-ups";
 
 /**
- * Where every applicant opens. What needs doing comes first, then the
- * follow-ups (the most frequent daily job), then the record people read now
- * and then: passport and family, education and tests. The sidebar keeps the
- * identity, numbers, contact, address and record facts.
+ * Where every applicant opens, as a grid of cards. The wide column is the
+ * work: what needs doing, then the follow-ups (the most frequent daily job),
+ * then the lists people read now and then (education, tests, family). The
+ * narrow column is the record: who they are, how to reach them, their papers
+ * and how the file came to exist.
  */
 export function OverviewTab({
   applicant,
@@ -48,48 +60,54 @@ export function OverviewTab({
     onScrolled?.();
   }, [scrollToFollowUps, onScrolled]);
 
+  const name = applicantDisplayName(applicant);
+  // Admin changes the portrait here, uploaded on pick, instead of through the
+  // five-step edit form. Frozen while archived.
+  const photoControl =
+    caps.applicantEdit && applicant.status !== "archived" ? (
+      <ApplicantPhotoField
+        applicantId={applicant.id}
+        name={name}
+        mode="immediate"
+        hideLabel
+      />
+    ) : undefined;
+
   return (
-    // Cancels the tab panel's padding so this tab's two panes run edge to
-    // edge like the old page (the divider meets the tab strip) and the
-    // content inset matches the other tabs' 16px.
-    <Box m="calc(var(--mantine-spacing-md) * -1)">
-      <ProfileLayout
-        sidebar={
-          <ProfileSidebar
-            name={applicantDisplayName(applicant)}
-            // The workspace header already shows the photo and name.
-            hideIdentity
-            fields={<ApplicantOverviewPanel applicant={applicant} />}
-            actions={
-              // Admin changes the portrait here, uploaded on pick, instead of
-              // through the five-step edit form. Frozen while archived.
-              caps.applicantEdit && applicant.status !== "archived" ? (
-                <ApplicantPhotoField
-                  applicantId={applicant.id}
-                  name={applicantDisplayName(applicant)}
-                  mode="immediate"
-                  hideLabel
-                />
-              ) : undefined
-            }
-          />
-        }
-      >
-        <Stack gap="xl" p="md">
+    <Grid gap="md" align="flex-start">
+      <Grid.Col span={{ base: 12, lg: 8 }}>
+        <Stack gap="md">
           {attention}
           {caps.reminders ? (
             <Box
               id={FOLLOW_UPS_ANCHOR}
               tabIndex={-1}
-              style={{ scrollMarginTop: 16, outline: "none" }}
+              style={{ scrollMarginTop: 56, outline: "none" }}
             >
-              <RecordRemindersPanel owner={{ applicant: applicant.id }} />
+              <ProfileCard>
+                <RecordRemindersPanel owner={{ applicant: applicant.id }} />
+              </ProfileCard>
             </Box>
           ) : null}
-          <ApplicantPassportFamilyPanel applicant={applicant} />
-          <ApplicantEducationPanel applicant={applicant} />
+          <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+            <ApplicantEducationCard applicant={applicant} />
+            <ApplicantLanguageTestsCard applicant={applicant} />
+            <ApplicantFamilyCard applicant={applicant} />
+            <ApplicantEmergencyContactsCard applicant={applicant} />
+          </SimpleGrid>
         </Stack>
-      </ProfileLayout>
-    </Box>
+      </Grid.Col>
+      <Grid.Col span={{ base: 12, lg: 4 }}>
+        <Stack gap="md">
+          <ApplicantPersonalCard
+            applicant={applicant}
+            photoControl={photoControl}
+          />
+          <ApplicantContactCard applicant={applicant} />
+          <ApplicantIdentityCard applicant={applicant} />
+          <ApplicantRecordCard applicant={applicant} />
+        </Stack>
+      </Grid.Col>
+    </Grid>
   );
 }

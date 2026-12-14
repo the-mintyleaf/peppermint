@@ -1,2 +1,5 @@
-export { ApplicantEducationPanel } from "./ApplicantEducationPanel";
+export {
+  ApplicantEducationCard,
+  ApplicantLanguageTestsCard,
+} from "./ApplicantEducationPanel";
 export type { ApplicantEducationPanelProps } from "./ApplicantEducationPanel.types";

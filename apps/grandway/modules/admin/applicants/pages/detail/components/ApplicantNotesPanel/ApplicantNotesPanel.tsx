@@ -1,7 +1,7 @@
 "use client";
 
-import { Stack, useQueryClient } from "@peppermint/ui";
-import { ProfilePanelHeader } from "@/components/profile";
+import { useQueryClient } from "@peppermint/ui";
+import { ProfileSectionCard } from "@/components/profile";
 import { NotesPanel } from "@/components/notes-panel";
 import { useCurrentUser } from "@/modules/admin/authenticate/_shared/useCurrentUser";
 import { useApplicantAuthority } from "../../../../applicants.access";
@@ -23,7 +23,11 @@ const ARCHIVED_REASON =
  * Archived → read-only with the reason. A write refused with 409 (archived in
  * another tab) refetches the applicant so the banner follows.
  */
-export function ApplicantNotesPanel({ applicant }: ApplicantNotesPanelProps) {
+export function ApplicantNotesPanel({
+  applicant,
+  id,
+  composerId,
+}: ApplicantNotesPanelProps) {
   const adapter = useApplicantNotesAdapter(applicant.id);
   const { user } = useCurrentUser();
   const authority = useApplicantAuthority();
@@ -35,17 +39,18 @@ export function ApplicantNotesPanel({ applicant }: ApplicantNotesPanelProps) {
     applicant.status === "archived" ? ARCHIVED_REASON : undefined;
 
   return (
-    <Stack gap="md">
-      <ProfilePanelHeader
-        title="Notes"
-        description="General notes and office visits — backdate a visit to when it happened"
-      />
+    <ProfileSectionCard
+      id={id}
+      title="Notes"
+      description="General notes and office visits. Backdate a visit to when it happened."
+    >
       <NotesPanel
         adapter={adapter}
         currentUserId={user?.id}
         isAdmin={authority.moderateNotes}
         readOnlyReason={readOnlyReason}
         subjectLabel="applicant"
+        composerId={composerId}
         onWriteConflict={() =>
           void queryClient.invalidateQueries({
             queryKey: applicantsQueryKeys.detail(applicant.id),
@@ -53,6 +58,6 @@ export function ApplicantNotesPanel({ applicant }: ApplicantNotesPanelProps) {
           })
         }
       />
-    </Stack>
+    </ProfileSectionCard>
   );
 }
