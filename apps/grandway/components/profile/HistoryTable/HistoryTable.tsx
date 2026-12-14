@@ -6,13 +6,8 @@ import type {
   HistoryTableEntry,
   HistoryTableProps,
 } from "./HistoryTable.types";
+import { renderValue } from "./HistoryTable.utils";
 import classes from "./HistoryTable.module.css";
-
-function renderValue(value: unknown): string {
-  if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "string") return value;
-  return JSON.stringify(value);
-}
 
 function HistoryRow({
   entry,
