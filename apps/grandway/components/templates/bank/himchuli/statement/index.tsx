@@ -24,6 +24,9 @@ import { dayjs } from "@peppermint/ui";
 import { chunkArray } from "@/components/helper/chunkArray";
 import { FormHandler } from "@/components/framework/FormHandler";
 
+/** Every date the Himchuli statement prints uses this one format. */
+const DATE_FORMAT = "DD-MMM-YYYY";
+
 export function TemplateHimchuliStatement() {
   // * DEFINITION
   const form = FormHandler.useForm();
@@ -236,13 +239,11 @@ export function TemplateHimchuliStatement() {
               <Text {..._defaultTextProps} fw={700} pl={4} ta="center">
                 Statement of Account : From{" "}
                 {form.values?.statement_start_date
-                  ? dayjs(form.values.statement_start_date).format(
-                      "DD-MMM-YYYY",
-                    )
+                  ? dayjs(form.values.statement_start_date).format(DATE_FORMAT)
                   : "N/A"}{" "}
                 To{" "}
                 {form.values?.statement_end_date
-                  ? dayjs(form.values.statement_end_date).format("DD-MMM-YYYY")
+                  ? dayjs(form.values.statement_end_date).format(DATE_FORMAT)
                   : "N/A"}
               </Text>
             </Grid.Col>
@@ -282,7 +283,7 @@ export function TemplateHimchuliStatement() {
         <tr>
           <td style={{}}>
             {form.values?.statements_opening_date
-              ? dayjs(form.values.statements_opening_date).format("DD-MM-YYYY")
+              ? dayjs(form.values.statements_opening_date).format(DATE_FORMAT)
               : "N/A"}
           </td>
           <td style={{}}>Balance B/D</td>
@@ -329,7 +330,7 @@ export function TemplateHimchuliStatement() {
                 );
                 if (headerinfo.value == "date" && datainfo[headerinfo.value]) {
                   _data = dayjs(new Date(datainfo[headerinfo.value])).format(
-                    "DD-MM-YYYY",
+                    DATE_FORMAT,
                   );
                 } else if (
                   ["debit", "credit", "balance"].includes(headerinfo.value)
@@ -343,8 +344,6 @@ export function TemplateHimchuliStatement() {
                   <td
                     style={{
                       textAlign: headerinfo.align,
-                      textTransform:
-                        headerinfo.value == "date" ? "uppercase" : undefined,
                       fontVariantNumeric: isNumericCol
                         ? "tabular-nums"
                         : undefined,
@@ -433,7 +432,7 @@ export function TemplateHimchuliStatement() {
           <td>
             Closing Date:{" "}
             {form.values?.statement_end_date
-              ? dayjs(form.values.statement_end_date).format("DD-MM-YYYY")
+              ? dayjs(form.values.statement_end_date).format(DATE_FORMAT)
               : "N/A"}
           </td>
           <td>
@@ -490,6 +489,21 @@ export function TemplateHimchuliStatement() {
     );
   };
 
+  // One definition for every page, so the row pages and the summary-only last
+  // page can't drift to different date formats.
+  const PageDate = () => (
+    <Group justify="flex-end">
+      <Text {..._defaultTextProps}>
+        <b>Date</b>:{" "}
+        {form.values?.statement_end_date
+          ? dayjs(form.values.statement_end_date)
+              .add(1, "day")
+              .format(DATE_FORMAT)
+          : "N/A"}
+      </Text>
+    </Group>
+  );
+
   const chunkedStatements = chunkArray(
     (form.values?.workedStatements as any[]) ?? [],
     36 - (state?.headerProps?.height - 1) / 0.2,
@@ -508,16 +522,7 @@ export function TemplateHimchuliStatement() {
             {...configPageProps}
           >
             <BankPaddingSpace position="top" />
-            <Group justify="flex-end">
-              <Text {..._defaultTextProps}>
-                <b>Date</b>:{" "}
-                {form.values?.statement_end_date
-                  ? dayjs(form.values.statement_end_date)
-                      .add(1, "day")
-                      .format("YYYY-MM-DD")
-                  : "N/A"}
-              </Text>
-            </Group>
+            <PageDate />
 
             <DocumentHeader />
 
@@ -547,16 +552,7 @@ export function TemplateHimchuliStatement() {
             {...configPageProps}
           >
             <BankPaddingSpace position="top" />
-            <Group justify="flex-end">
-              <Text {..._defaultTextProps}>
-                <b>Date</b>:{" "}
-                {form.values?.statement_end_date
-                  ? dayjs(form.values.statement_end_date)
-                      .add(1, "day")
-                      .format("YYYY-MM-DD")
-                  : "N/A"}
-              </Text>
-            </Group>
+            <PageDate />
             <DocumentHeader />
 
             <table className={classes.st_table}>
