@@ -137,7 +137,7 @@ export function TemplateHimchuliCertificate() {
               <b>Date of Issue</b>:{" "}
               {dayjs(form.values?.statement_end_date)
                 .add(1, "day")
-                .format("YYYY/MM/DD")}
+                .format("DD-MMM-YYYY")}
             </Text>
           </i>
         </Group>
